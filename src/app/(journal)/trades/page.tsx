@@ -3,9 +3,11 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useJournal } from "@/lib/client/journal";
+import { useCoinPrices } from "@/lib/client/prices";
 import { formatR, formatSignedMoney, formatWhen, pnlClass } from "@/lib/format";
 import { useI18n, useTitle } from "@/lib/i18n";
-import { tradeMath } from "@/lib/trades/pnl";
+import { coinIdForTrade } from "@/lib/market/resolve";
+import { tradeMath, unrealizedPnl } from "@/lib/trades/pnl";
 
 export default function TradesPage() {
   const { copy, lang } = useI18n();
@@ -13,6 +15,9 @@ export default function TradesPage() {
   useTitle(copy.nav.trades);
   const [filter, setFilter] = useState<"all" | "open" | "closed">("all");
   const [query, setQuery] = useState("");
+  const { prices } = useCoinPrices(
+    trades.filter((trade) => tradeMath(trade).status === "open").map((trade) => coinIdForTrade(trade) ?? "").filter(Boolean),
+  );
   const visible = useMemo(() => {
     return trades.filter((trade) => {
       const math = tradeMath(trade);
@@ -48,6 +53,8 @@ export default function TradesPage() {
       <ul className="grid gap-3">
         {visible.map((trade) => {
           const math = tradeMath(trade);
+          const id = coinIdForTrade(trade);
+          const live = math.status === "open" && id && prices[id] ? unrealizedPnl(trade, prices[id]) : null;
           return (
             <li key={trade.id}>
               <Link href={`/trades/${trade.id}`} className="card grid gap-2 no-underline md:grid-cols-[1.2fr_0.8fr_0.8fr_auto] md:items-center">
@@ -58,8 +65,9 @@ export default function TradesPage() {
                   </p>
                 </div>
                 <p className="text-sm text-muted">{formatWhen(trade.openedAt, lang)}</p>
-                <p className={`stat-value text-2xl ${pnlClass(math.pnl)}`}>
-                  {math.pnl == null ? copy.dashboard.open : formatSignedMoney(math.pnl)}
+                <p className={`stat-value text-2xl ${pnlClass(live?.pnl ?? math.pnl)}`}>
+                  {live ? formatSignedMoney(live.pnl) : math.pnl == null ? copy.dashboard.open : formatSignedMoney(math.pnl)}
+                  {live ? <span className="ml-2 text-xs text-muted">{copy.dashboard.live}</span> : null}
                 </p>
                 <p className="text-sm text-muted">{formatR(math.rMultiple)}</p>
               </Link>

@@ -30,3 +30,18 @@ export function tradeMath(trade: Pick<
   }
   return { status: "closed", pnl, pnlPct, rMultiple, notional, margin };
 }
+
+/** Mark-to-market for an open trade. Same formula as a close at `mark`, kept out of realized totals. */
+export function unrealizedPnl(
+  trade: Pick<Trade, "side" | "entry" | "size" | "leverage" | "fees" | "stopLoss">,
+  mark: number,
+): { pnl: number; pnlPct: number | null; rMultiple: number | null } | null {
+  if (!(mark > 0) || !Number.isFinite(mark)) return null;
+  const math = tradeMath({
+    ...trade,
+    exit: mark,
+    closedAt: "1970-01-01T00:00:00.000Z",
+  });
+  if (math.pnl == null) return null;
+  return { pnl: math.pnl, pnlPct: math.pnlPct, rMultiple: math.rMultiple };
+}

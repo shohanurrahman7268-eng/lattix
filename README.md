@@ -1,12 +1,35 @@
 # Lattix
 
-Lattix is a trading journal for crypto, stocks, and forex. Trade rows are encrypted in the browser before they are stored. The server keeps ciphertext.
+Lattix is a trading journal for crypto, stocks, and forex. Trade rows are encrypted in the browser before they are stored. The server keeps ciphertext. Live coin prices come from CoinGecko through a server-side proxy, and only coin ids are sent for those lookups.
 
 Owner: Shohanur Rahman.
 
 The interface is English, with a Bengali toggle.
 
-## What the cryptography actually does
+![Landing page with the live price ticker](docs/screenshots/ticker.png)
+
+## Features
+
+- Sign up and log in with Argon2id passwords, optional TOTP, httpOnly session cookies, CSRF checks, and database rate limits.
+- Log crypto, stock, and forex trades: spot or futures, long or short, entry, exit, size, leverage, fees, stop, target, times, strategy, emotion, mistake, notes, and an optional screenshot.
+- Open and closed trades. Closed trades get dollar P&L, percent return on margin, and R-multiple.
+- Dashboard: total realized P&L, win rate, average win and loss, profit factor, max drawdown, equity curve, breakdowns by asset, strategy, and weekday, and a daily heatmap.
+- CSV import and export. A CSV can be signed with ML-DSA-65 and checked again later.
+- Live CoinGecko ticker for the top coins.
+- Coin search while adding a crypto trade, and “use current price” to fill entry or exit.
+- Live unrealized P&L for open crypto trades, kept separate from realized totals.
+- Market page over the full CoinGecko list: 250 coins per page, global stats, trending coins, sparklines, and search across every listed coin.
+
+## Tech stack
+
+- Next.js 15 (App Router) and React 19
+- TypeScript
+- Tailwind CSS 4
+- Postgres through `pg` when `DATABASE_URL` is set. Supabase, Neon, and Vercel Postgres all work. Leave `DATABASE_URL` unset locally and the app uses embedded PGlite, so no Docker and no paid database.
+- `@noble/post-quantum`, `@noble/ciphers`, `@noble/curves`, and `@noble/hashes` for ML-KEM-768, ML-DSA-65, X25519, AES-256-GCM, HKDF, and Argon2id
+- CoinGecko REST API, called only from the server
+
+## Security architecture
 
 Signup creates, in the browser:
 
@@ -21,31 +44,55 @@ Lattix builds this hybrid itself (vault version 1). It does not use the interim 
 
 The password is still sent to the server over TLS so the server can store its own Argon2id hash and check logins. That hash is not the data key. Optional TOTP secrets are encrypted on the server with `SERVER_ENCRYPTION_KEY`, because the server has to verify codes. They are not inside the end-to-end vault.
 
-A longer, plain-language account of what is quantum-resistant and what is not lives at `/security` in the app. Nothing in that page claims the system is unbreakable.
+Price lookups do not open the vault. The browser sends CoinGecko coin ids only. Size, entry, notes, and screenshots stay inside the ciphertext.
+
+A longer account of what is quantum-resistant and what is not lives at `/security`. Nothing there claims the system is unbreakable.
 
 Signed CSV exports use ML-DSA-65 over the CSV bytes, with context `lattix-export-v1`. The CSV itself is plaintext so a spreadsheet can open it.
 
-## Post-quantum TLS on Vercel
+### Post-quantum TLS on Vercel
 
-Checked against Vercel's documentation on 10 December 2026. Lattix does not terminate TLS. There is no deployed Lattix hostname in this repository, so this is not a handshake captured against this app.
+Checked against Vercel’s documentation on 10 December 2026. Lattix does not terminate TLS.
 
-**Incoming (browser to Vercel).** Vercel has offered the hybrid group `X25519MLKEM768` by default since 7 November 2025. Chrome 131+, Firefox 132+, and Safari 26+ negotiate it on their own. A later break of X25519 is not enough to decrypt traffic recorded under that group; ML-KEM-768 would have to fall as well. Older clients fall back to a classical group.
+**Incoming (browser to Vercel).** Vercel has offered the hybrid group `X25519MLKEM768` by default since 7 November 2025. Chrome 131+, Firefox 132+, and Safari 26+ negotiate it on their own. Older clients fall back to a classical group. Certificates are still classical. On 3 December 2026 Vercel said they use RSA-2048 and are moving to ECDSA P-384 as certificates renew. Publicly trusted post-quantum certificates were not generally available. Hybrid key agreement protects harvested traffic. It does not make the certificate quantum-safe.
 
-Certificates are still classical. On 3 December 2026 Vercel said those certificates use RSA-2048 and are moving to ECDSA P-384 as they renew. Publicly trusted post-quantum certificates were not generally available; Vercel expected them around 2027. Hybrid key agreement protects harvested traffic. It does not make the certificate quantum-safe.
+**Outgoing (Vercel Functions to Postgres).** As of 9–10 December 2026 Vercel was rolling `X25519MLKEM768` out for managed Node.js and Python runtimes. Opt in with `VERCEL_ENABLE_PQC_TLS=1` and redeploy. Use Node.js 24 or newer. The database host has to support the same group. Trade rows on that hop are already ciphertext.
 
-**Outgoing (Vercel Functions to Postgres).** As of 9–10 December 2026 Vercel was rolling `X25519MLKEM768` out for managed Node.js and Python runtimes. Opt in with `VERCEL_ENABLE_PQC_TLS=1` and redeploy. Use Node.js 24 or newer in the project settings. The database host has to support the same group. This project does not control Neon. Trade rows on that connection are already ciphertext. Password hashes, vault wraps, and server-encrypted TOTP secrets are not.
-
-After you deploy, confirm the group in the browser, or:
+After you deploy, confirm the group with:
 
 ```bash
 openssl s_client -groups X25519MLKEM768 -connect your-domain:443
 ```
 
-Sources:
+Sources: [Vercel encryption docs](https://vercel.com/docs/cdn-security/encryption), [the November 2025 changelog](https://vercel.com/changelog/post-quantum-crypto), and [Vercel’s 3 December 2026 note](https://vercel.com/blog/vercels-response-to-the-nsa-guidance-on-post-quantum-cryptography).
 
-- https://vercel.com/docs/cdn-security/encryption
-- https://vercel.com/changelog/post-quantum-crypto
-- https://vercel.com/blog/vercels-response-to-the-nsa-guidance-on-post-quantum-cryptography
+## CoinGecko
+
+The API key is read only on the server from `COINGECKO_API_KEY`. It is never written to the client, never committed, and never logged.
+
+| Plan | Base URL | Header |
+| --- | --- | --- |
+| Pro (default) | `https://pro-api.coingecko.com/api/v3` | `x-cg-pro-api-key` |
+| Demo (`COINGECKO_API_PLAN=demo`) | `https://api.coingecko.com/api/v3` | `x-cg-demo-api-key` |
+
+The browser talks only to these routes:
+
+- `GET /api/market/ticker` — top coins for the ticker
+- `GET /api/market/markets?page=` — one page of 250 coins from `/coins/markets`, with sparkline and 24h/7d changes
+- `GET /api/market/search?q=` — search over `/coins/list`
+- `GET /api/market/prices?ids=` — marks for open trades, ids only
+- `GET /api/market/coin?id=` — one coin, used from search and trending
+- `GET /api/market/overview` — `/global` and `/search/trending`
+
+Quotes, pages, and prices are cached for about 60 seconds. The full coin list is cached for about 24 hours. If a refresh fails, the last cached value is served. If the key is missing or CoinGecko errors and nothing is cached, the routes return `available: false` and the journal keeps working. Market routes are rate-limited per IP.
+
+![Market page: global stats and the first page of coins](docs/screenshots/market.png)
+
+![Search across the full CoinGecko list](docs/screenshots/market-search.png)
+
+![Live unrealized P&L for open crypto trades](docs/screenshots/open-pnl.png)
+
+![The same live mark on the trade list](docs/screenshots/trades-live.png)
 
 ## P&L
 
@@ -56,11 +103,11 @@ Size is the position quantity in the base asset. Notional is entry times size. M
 - Percent: P&L divided by margin
 - R: P&L divided by `|entry - stop| * size`
 
-Open trades (no exit, or no close time) are excluded from dashboard totals.
+Open trades are excluded from realized dashboard totals. Unrealized P&L uses the same formula with the CoinGecko mark as the exit, and is shown on its own.
 
-## Local setup
+## Setup
 
-Node.js 20 or newer. No Docker and no paid database: if `DATABASE_URL` is unset, the app uses embedded PGlite under `.data/pglite`.
+Node.js 20 or newer.
 
 ```bash
 npm install
@@ -68,7 +115,7 @@ npm run setup
 npm run dev
 ```
 
-`npm run setup` writes `.env` with a fresh `SERVER_ENCRYPTION_KEY` when that file does not exist. Do not commit `.env`.
+`npm run setup` writes `.env` with a fresh `SERVER_ENCRYPTION_KEY` when that file does not exist. Put the CoinGecko key in the same file. Do not commit `.env`.
 
 ```bash
 npm test
@@ -77,16 +124,18 @@ npm run build
 npm start
 ```
 
-`npm start` is a production build. It still uses PGlite when `DATABASE_URL` is unset. Vercel refuses to boot without `DATABASE_URL`.
+`npm start` still uses PGlite when `DATABASE_URL` is unset. Vercel refuses to boot without `DATABASE_URL`.
 
 ## Environment variables
 
 | Name | Required | Purpose |
 | --- | --- | --- |
 | `SERVER_ENCRYPTION_KEY` | Always | 32 random bytes, base64. Encrypts TOTP secrets at rest. It does not encrypt the journal. |
-| `DATABASE_URL` | On Vercel | Postgres connection string (Neon, Vercel Postgres, or any Postgres). Leave unset locally to use PGlite. |
+| `DATABASE_URL` | On Vercel | Postgres connection string. Supabase, Neon, and any other Postgres work. Leave unset locally to use PGlite. |
 | `DATABASE_DRIVER` | No | `postgres` or `pglite`. Default: `postgres` when `DATABASE_URL` is set, otherwise `pglite`. |
 | `PGLITE_DATA_DIR` | No | Local PGlite directory. Default `.data/pglite`. Use `memory` for a throwaway database. |
+| `COINGECKO_API_KEY` | For live prices | Server-only CoinGecko key. Empty means the ticker and market page say prices are unavailable. |
+| `COINGECKO_API_PLAN` | No | Set to `demo` for a demo key. Anything else, including unset, uses the Pro host. |
 | `VERCEL_ENABLE_PQC_TLS` | No | Set to `1` on Vercel and redeploy to opt into hybrid post-quantum TLS for outgoing function connections. |
 
 Generate the server key:
@@ -95,21 +144,22 @@ Generate the server key:
 node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
 ```
 
-Neon pooled example:
+Supabase or Neon example:
 
 ```text
-postgresql://USER:PASSWORD@ep-example-pooler.region.aws.neon.tech/neondb?sslmode=require
+postgresql://USER:PASSWORD@HOST/DATABASE?sslmode=require
 ```
 
 Tables are created on first use (`CREATE TABLE IF NOT EXISTS`). There is no separate migration command.
 
 ## Deploy on Vercel
 
-1. Import this repository.
+1. Import this repository. The default branch is `main`.
 2. Set the Node.js version to 24.x so outgoing post-quantum TLS is available.
-3. Set `SERVER_ENCRYPTION_KEY` and `DATABASE_URL`.
-4. Optionally set `VERCEL_ENABLE_PQC_TLS=1`.
-5. Deploy. Framework preset: Next.js. Build command: `npm run build`.
+3. Set `SERVER_ENCRYPTION_KEY`, `DATABASE_URL`, and `COINGECKO_API_KEY`.
+4. Set `COINGECKO_API_PLAN=demo` only if the key is a demo key.
+5. Optionally set `VERCEL_ENABLE_PQC_TLS=1`.
+6. Deploy. Framework preset: Next.js. Build command: `npm run build`.
 
 The app is a Node.js runtime, not Edge. Argon2id, PGlite, and `pg` need Node.
 
@@ -117,6 +167,7 @@ The app is a Node.js runtime, not Edge. Argon2id, PGlite, and `pg` need Node.
 
 - The host that serves the JavaScript can replace it and steal keys. A strict Content-Security-Policy and the absence of third-party scripts reduce that. They do not remove the trust in code delivery.
 - After unlock, the data key and ML-DSA secret are kept in `sessionStorage`.
-- The server sees email, timestamps, and ciphertext size.
+- The server sees email, timestamps, ciphertext size, and the coin ids you ask it to price.
 - The recovery key resets the password and bypasses TOTP. During that reset the key is sent to the server once.
 - Losing both the password and the recovery key means the journal cannot be opened.
+- CoinGecko pages are cached for about a minute. A brand-new listing can take up to a day to appear in search, because `/coins/list` is cached for 24 hours.

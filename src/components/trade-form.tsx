@@ -1,10 +1,12 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useI18n } from "@/lib/i18n";
 import { useJournal } from "@/lib/client/journal";
 import { formatR, formatSignedMoney, formatSignedPct, fromLocalInput, pnlClass, toLocalInput } from "@/lib/format";
+import { coinIdForTrade } from "@/lib/market/resolve";
+import type { CoinRef, MarketPayload } from "@/lib/market/types";
 import { tradeMath } from "@/lib/trades/pnl";
 import { tradeSchema, type Trade } from "@/lib/trades/types";
 
@@ -38,19 +40,21 @@ function num(value: string): number | null {
   return Number.isFinite(parsed) ? parsed : Number.NaN;
 }
 
-export function TradeForm({ initial }: { initial?: Trade }) {
+export function TradeForm({ initial }: { initial?: Partial<Trade> }) {
   const { copy } = useI18n();
   const { save } = useJournal();
   const router = useRouter();
   const [asset, setAsset] = useState(initial?.asset ?? "");
+  const [coinId, setCoinId] = useState(initial?.coinId ?? "");
+  const [matches, setMatches] = useState<CoinRef[]>([]);
   const [assetClass, setAssetClass] = useState<Trade["assetClass"]>(initial?.assetClass ?? "crypto");
   const [market, setMarket] = useState<Trade["market"]>(initial?.market ?? "futures");
   const [side, setSide] = useState<Trade["side"]>(initial?.side ?? "long");
-  const [entry, setEntry] = useState(initial ? String(initial.entry) : "");
+  const [entry, setEntry] = useState(initial?.entry != null ? String(initial.entry) : "");
   const [exit, setExit] = useState(initial?.exit != null ? String(initial.exit) : "");
-  const [size, setSize] = useState(initial ? String(initial.size) : "");
-  const [leverage, setLeverage] = useState(initial ? String(initial.leverage) : "1");
-  const [fees, setFees] = useState(initial ? String(initial.fees) : "0");
+  const [size, setSize] = useState(initial?.size != null ? String(initial.size) : "");
+  const [leverage, setLeverage] = useState(initial?.leverage != null ? String(initial.leverage) : "1");
+  const [fees, setFees] = useState(initial?.fees != null ? String(initial.fees) : "0");
   const [stop, setStop] = useState(initial?.stopLoss != null ? String(initial.stopLoss) : "");
   const [take, setTake] = useState(initial?.takeProfit != null ? String(initial.takeProfit) : "");
   const [opened, setOpened] = useState(toLocalInput(initial?.openedAt ?? new Date().toISOString()));
@@ -63,6 +67,11 @@ export function TradeForm({ initial }: { initial?: Trade }) {
   const [screenshot, setScreenshot] = useState<string | null>(initial?.screenshot ?? null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  useCoinSuggestions(assetClass, asset, coinId, setMatches);
+
+  async function fill(apply: (value: string) => void) {
+    await fillPrice(apply, assetClass, asset, coinId);
+  }
 
   const preview = useMemo(() => {
     const entryN = num(entry);
@@ -110,6 +119,7 @@ export function TradeForm({ initial }: { initial?: Trade }) {
       mistake,
       notes,
       screenshot,
+      coinId: coinId || null,
     };
     const parsed = tradeSchema.safeParse(draft);
     if (!parsed.success) {
@@ -130,19 +140,52 @@ export function TradeForm({ initial }: { initial?: Trade }) {
   return (
     <form onSubmit={onSubmit} className="grid gap-4 lg:grid-cols-[1.4fr_0.8fr]">
       <div className="card grid gap-4 sm:grid-cols-2">
-        <div className="field sm:col-span-2">
+        <div className="field relative sm:col-span-2">
           <label htmlFor="asset">{copy.trade.asset}</label>
-          <input id="asset" list="pairs" value={asset} onChange={(event) => setAsset(event.target.value)} required />
-          <datalist id="pairs">
-            {["BTC/USDT", "ETH/USDT", "SOL/USDT", "EUR/USD", "GBP/USD", "AAPL", "NVDA"].map((pair) => (
-              <option key={pair} value={pair} />
-            ))}
-          </datalist>
+          <input
+            id="asset"
+            value={asset}
+            autoComplete="off"
+            onChange={(event) => {
+              setAsset(event.target.value);
+              setCoinId("");
+            }}
+            required
+          />
+          {assetClass === "crypto" ? <p className="text-sm text-muted">{copy.trade.coinHint}</p> : null}
+          {matches.length > 0 ? (
+            <ul className="absolute z-20 mt-1 max-h-56 w-full overflow-auto rounded-xl border border-line bg-panel shadow-lg">
+              {matches.map((coin) => (
+                <li key={coin.id}>
+                  <button
+                    type="button"
+                    className="block w-full px-3 py-2 text-left hover:bg-panel-2"
+                    onClick={() => {
+                      setCoinId(coin.id);
+                      setAsset(`${coin.symbol.toUpperCase()}/USDT`);
+                      setAssetClass("crypto");
+                      setMatches([]);
+                    }}
+                  >
+                    <span className="uppercase">{coin.symbol}</span>
+                    <span className="ml-2 text-muted">{coin.name}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : null}
         </div>
         <Select label={copy.trade.assetClass} value={assetClass} onChange={setAssetClass} options={[["crypto", copy.trade.crypto], ["stock", copy.trade.stock], ["forex", copy.trade.forex]]} />
         <Select label={copy.trade.market} value={market} onChange={setMarket} options={[["spot", copy.trade.spot], ["futures", copy.trade.futures]]} />
         <Select label={copy.trade.side} value={side} onChange={setSide} options={[["long", copy.trade.long], ["short", copy.trade.short]]} />
-        <NumberField id="entry" label={copy.trade.entry} value={entry} onChange={setEntry} />
+        <div>
+          <NumberField id="entry" label={copy.trade.entry} value={entry} onChange={setEntry} />
+          {assetClass === "crypto" ? (
+            <button type="button" className="btn btn-ghost mt-2" onClick={() => void fill(setEntry)}>
+              {copy.trade.usePrice}
+            </button>
+          ) : null}
+        </div>
         <NumberField id="size" label={copy.trade.size} value={size} onChange={setSize} />
         <NumberField id="leverage" label={copy.trade.leverage} value={leverage} onChange={setLeverage} />
         <NumberField id="fees" label={copy.trade.fees} value={fees} onChange={setFees} />
@@ -161,6 +204,9 @@ export function TradeForm({ initial }: { initial?: Trade }) {
             <>
               <label htmlFor="exit">{copy.trade.exit}</label>
               <input id="exit" inputMode="decimal" value={exit} onChange={(event) => setExit(event.target.value)} />
+              <button type="button" className="btn btn-ghost" onClick={() => void fill(setExit)}>
+                {copy.trade.usePrice}
+              </button>
               <label htmlFor="closedAt">{copy.trade.closedAt}</label>
               <input id="closedAt" type="datetime-local" value={closedAt} onChange={(event) => setClosedAt(event.target.value)} />
             </>
@@ -241,6 +287,32 @@ export function TradeForm({ initial }: { initial?: Trade }) {
       </aside>
     </form>
   );
+}
+
+function useCoinSuggestions(assetClass: Trade["assetClass"], asset: string, lockedId: string, setMatches: (coins: CoinRef[]) => void) {
+  useEffect(() => {
+    if (assetClass !== "crypto" || lockedId || asset.trim().length < 2) {
+      setMatches([]);
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      const q = asset.split("/")[0] ?? asset;
+      void fetch(`/api/market/search?q=${encodeURIComponent(q)}`)
+        .then((response) => response.json() as Promise<MarketPayload<{ coins: CoinRef[] }>>)
+        .then((body) => setMatches(body.data?.coins ?? []))
+        .catch(() => setMatches([]));
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [asset, assetClass, lockedId, setMatches]);
+}
+
+async function fillPrice(apply: (value: string) => void, assetClass: Trade["assetClass"], asset: string, coinId: string) {
+  const id = coinIdForTrade({ assetClass, asset, coinId: coinId || null });
+  if (!id) return;
+  const response = await fetch(`/api/market/prices?ids=${encodeURIComponent(id)}`);
+  const body = (await response.json()) as MarketPayload<{ prices: Record<string, number> }>;
+  const price = body.data?.prices?.[id];
+  if (price) apply(String(price));
 }
 
 function NumberField({ id, label, value, onChange }: { id: string; label: string; value: string; onChange: (value: string) => void }) {

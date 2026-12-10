@@ -4,9 +4,11 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
 import { useJournal } from "@/lib/client/journal";
+import { useCoinPrices } from "@/lib/client/prices";
 import { formatPrice, formatR, formatSignedMoney, formatSignedPct, formatWhen, pnlClass } from "@/lib/format";
 import { useI18n, useTitle } from "@/lib/i18n";
-import { tradeMath } from "@/lib/trades/pnl";
+import { coinIdForTrade } from "@/lib/market/resolve";
+import { tradeMath, unrealizedPnl } from "@/lib/trades/pnl";
 
 export default function TradeDetailPage() {
   const params = useParams<{ id: string }>();
@@ -18,8 +20,13 @@ export default function TradeDetailPage() {
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState("");
 
+  const markId = trade ? coinIdForTrade(trade) : null;
+  const open = Boolean(trade && tradeMath(trade).status === "open");
+  const { prices } = useCoinPrices(open && markId ? [markId] : []);
   if (!trade) return <p className="text-muted">{copy.common.loading}</p>;
   const math = tradeMath(trade);
+  const mark = markId ? prices[markId] : undefined;
+  const live = math.status === "open" && mark ? unrealizedPnl(trade, mark) : null;
   const emotion = copy.emotions[trade.emotion as keyof typeof copy.emotions] ?? trade.emotion;
   const mistake = copy.mistakes[trade.mistake as keyof typeof copy.mistakes] ?? trade.mistake;
 
@@ -35,7 +42,16 @@ export default function TradeDetailPage() {
             {trade.side === "long" ? copy.trade.long : copy.trade.short} · {trade.market} · {trade.assetClass}
           </p>
         </div>
-        <p className={`stat-value ${pnlClass(math.pnl)}`}>{math.pnl == null ? copy.dashboard.open : formatSignedMoney(math.pnl)}</p>
+        <div className="text-right">
+          <p className={`stat-value ${pnlClass(live?.pnl ?? math.pnl)}`}>
+            {live ? formatSignedMoney(live.pnl) : math.pnl == null ? copy.dashboard.open : formatSignedMoney(math.pnl)}
+          </p>
+          {live && mark ? (
+            <p className="text-sm text-muted">
+              {copy.dashboard.live} · {copy.market.mark} ${formatPrice(mark)}
+            </p>
+          ) : null}
+        </div>
       </div>
       <dl className="card mt-5 grid gap-4 sm:grid-cols-2">
         <Item label={copy.trade.entry} value={formatPrice(trade.entry)} />

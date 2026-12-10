@@ -9,9 +9,9 @@ export class HttpError extends Error {
   }
 }
 
-export function json(body: unknown, status = 200, headers = new Headers()): Response {
+export function json(body: unknown, status = 200, headers = new Headers(), cache = "no-store"): Response {
   headers.set("content-type", "application/json; charset=utf-8");
-  headers.set("cache-control", "no-store");
+  headers.set("cache-control", cache);
   return new Response(JSON.stringify(body), { status, headers });
 }
 

@@ -25,6 +25,15 @@ export function formatSignedPct(value: number): string {
   return text;
 }
 
+export function formatCompactUsd(value: number): string {
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+    notation: "compact",
+    maximumFractionDigits: 2,
+  }).format(value);
+}
+
 export function formatPrice(value: number): string {
   const digits = value >= 1000 ? 2 : value >= 1 ? 4 : 6;
   return new Intl.NumberFormat("en-US", { maximumFractionDigits: digits }).format(value);

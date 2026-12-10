@@ -4,8 +4,11 @@ import Link from "next/link";
 import { useState } from "react";
 import { EquityChart, Heatmap, PnlBars } from "@/components/charts";
 import { useJournal } from "@/lib/client/journal";
+import { useCoinPrices } from "@/lib/client/prices";
 import { formatPct, formatSignedMoney, pnlClass } from "@/lib/format";
+import { coinIdForTrade } from "@/lib/market/resolve";
 import { useI18n, useTitle } from "@/lib/i18n";
+import { tradeMath, unrealizedPnl } from "@/lib/trades/pnl";
 import { practiceTrades } from "@/lib/trades/practice";
 import { computeStats } from "@/lib/trades/stats";
 import type { Trade } from "@/lib/trades/types";
@@ -17,6 +20,17 @@ export default function DashboardPage() {
   const { user } = useSession();
   useTitle(copy.dashboard.title);
   const stats = computeStats(trades);
+  const openCrypto = trades.filter((trade) => trade.assetClass === "crypto" && tradeMath(trade).status === "open");
+  const { prices, available } = useCoinPrices(openCrypto.map((trade) => coinIdForTrade(trade) ?? "").filter(Boolean));
+  const live = openCrypto.reduce(
+    (sum, trade) => {
+      const id = coinIdForTrade(trade);
+      const mark = id ? prices[id] : undefined;
+      const pnl = mark ? unrealizedPnl(trade, mark) : null;
+      return pnl ? { pnl: sum.pnl + pnl.pnl, count: sum.count + 1 } : sum;
+    },
+    { pnl: 0, count: 0 },
+  );
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
 
@@ -52,6 +66,17 @@ export default function DashboardPage() {
             {busy ? copy.auth.working : copy.dashboard.practice}
           </button>
           {message ? <p className="mt-3 text-sm text-muted">{message}</p> : null}
+        </section>
+      ) : null}
+      {openCrypto.length > 0 ? (
+        <section className="card">
+          <p className="text-sm text-muted">{copy.dashboard.openPnl}</p>
+          <p className={`stat-value mt-2 ${pnlClass(live.count ? live.pnl : null)}`}>
+            {live.count ? formatSignedMoney(live.pnl) : available ? "—" : copy.market.unavailable}
+          </p>
+          <p className="mt-1 text-sm text-muted">
+            {copy.dashboard.live} · {live.count}/{openCrypto.length}
+          </p>
         </section>
       ) : null}
       <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">

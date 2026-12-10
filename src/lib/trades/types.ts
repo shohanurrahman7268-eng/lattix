@@ -46,6 +46,14 @@ const tradeObject = z.object({
   mistake: z.string().trim().max(64),
   notes: z.string().max(5000),
   screenshot: z.string().max(1_500_000).nullable(),
+  coinId: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .regex(/^[a-z0-9-]+$/)
+    .max(80)
+    .nullable()
+    .optional(),
 });
 
 export const tradeSchema = tradeObject.superRefine(refineTrade);

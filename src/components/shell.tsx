@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { LanguageToggle, useI18n } from "@/lib/i18n";
 import { useSession } from "@/lib/client/session";
 import { Logo } from "@/components/logo";
+import { PriceTicker } from "@/components/ticker";
 
 export function MarketingShell({ children }: { children: React.ReactNode }) {
   const { copy } = useI18n();
@@ -28,6 +29,7 @@ export function MarketingShell({ children }: { children: React.ReactNode }) {
           </Link>
         </div>
       </header>
+      <PriceTicker />
       {children}
     </div>
   );
@@ -36,6 +38,7 @@ export function MarketingShell({ children }: { children: React.ReactNode }) {
 const links = [
   ["/dashboard", "dashboard"],
   ["/trades", "trades"],
+  ["/market", "market"],
   ["/import", "import"],
   ["/settings", "settings"],
 ] as const;
@@ -48,6 +51,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const label = {
     dashboard: copy.nav.dashboard,
     trades: copy.nav.trades,
+    market: copy.nav.market,
     import: copy.nav.import,
     settings: copy.nav.settings,
   };
@@ -79,7 +83,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </div>
       </aside>
-      <div>
+      <div className="min-w-0">
         <header className="flex items-center justify-between border-b border-line px-4 py-3 md:hidden">
           <Link href="/dashboard" className="flex items-center gap-2 no-underline">
             <Logo size={32} />
@@ -87,10 +91,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </Link>
           <LanguageToggle />
         </header>
+        <PriceTicker />
         <main className="mx-auto w-full max-w-6xl px-4 py-6 pb-28 md:px-8 md:py-8 md:pb-10">{children}</main>
-        <nav className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-4 border-t border-line bg-ink/95 backdrop-blur md:hidden">
+        <nav className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-line bg-ink/95 backdrop-blur md:hidden">
           {links.map(([href, key]) => (
-            <Link key={href} href={href} data-active={path.startsWith(href)} className="nav-link justify-center rounded-none py-3 text-sm">
+            <Link key={href} href={href} data-active={path.startsWith(href)} className="nav-link justify-center rounded-none px-1 py-3 text-[11px]">
               {label[key]}
             </Link>
           ))}
