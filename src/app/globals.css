@@ -1,0 +1,173 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: var(--font-outfit), "Avenir Next", "Segoe UI", sans-serif;
+  --font-display: var(--font-syne), Georgia, serif;
+  --color-ink: #07090d;
+  --color-panel: #10151c;
+  --color-panel-2: #18212c;
+  --color-line: #2a3a4d;
+  --color-mint: #6ef0c8;
+  --color-gold: #e6b15a;
+  --color-text: #e7eef6;
+  --color-muted: #93a3b8;
+  --color-danger: #ff8d8d;
+  --color-ok: #3ddc97;
+}
+
+html,
+body {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  background:
+    radial-gradient(900px 420px at 50% -10%, rgba(110, 240, 200, 0.13), transparent 60%),
+    radial-gradient(520px 320px at 100% 0%, rgba(230, 177, 90, 0.08), transparent 55%),
+    var(--color-ink);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+}
+
+html[lang="bn"] body,
+html[lang="bn"] .font-display {
+  font-family: var(--font-bn), var(--font-sans), sans-serif;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-mint);
+  outline-offset: 2px;
+}
+
+.lattice {
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='120' viewBox='0 0 140 120'><path d='M70 8 L118 36 L70 64 L22 36 Z M70 56 L118 84 L70 112 L22 84 Z' fill='none' stroke='%236ef0c8' stroke-opacity='0.14' stroke-width='1'/></svg>");
+}
+
+.card {
+  background: color-mix(in srgb, var(--color-panel) 92%, transparent);
+  border: 1px solid var(--color-line);
+  border-radius: 18px;
+  padding: 1.1rem;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  border-radius: 999px;
+  padding: 0.68rem 1.1rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  border: 1px solid transparent;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.btn:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+
+.btn-primary {
+  background: var(--color-mint);
+  color: #06241c;
+}
+
+.btn-primary:hover {
+  background: #8ff6d6;
+}
+
+.btn-ghost {
+  background: transparent;
+  color: var(--color-text);
+  border-color: var(--color-line);
+}
+
+.btn-ghost:hover {
+  border-color: var(--color-mint);
+}
+
+.btn-danger {
+  background: #3a1c22;
+  color: #ffd0d0;
+  border-color: #6a3038;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.field label,
+.field .label {
+  color: var(--color-muted);
+  font-size: 0.82rem;
+}
+
+.field input,
+.field select,
+.field textarea {
+  width: 100%;
+  background: #0c1118;
+  border: 1px solid var(--color-line);
+  border-radius: 12px;
+  padding: 0.7rem 0.8rem;
+  color: var(--color-text);
+}
+
+.field textarea {
+  min-height: 7rem;
+  resize: vertical;
+}
+
+.alert {
+  border-radius: 12px;
+  padding: 0.75rem 0.9rem;
+  background: #3a1c22;
+  color: #ffd0d0;
+  border: 1px solid #6a3038;
+}
+
+.ok-banner {
+  border-radius: 12px;
+  padding: 0.75rem 0.9rem;
+  background: #12352c;
+  color: #b7ffe4;
+  border: 1px solid #1f6b56;
+}
+
+.nav-link {
+  display: flex;
+  align-items: center;
+  border-radius: 12px;
+  padding: 0.55rem 0.75rem;
+  color: var(--color-muted);
+  text-decoration: none;
+}
+
+.nav-link[data-active="true"],
+.nav-link:hover {
+  background: var(--color-panel-2);
+  color: var(--color-text);
+}
+
+.stat-value {
+  font-family: var(--font-display), Georgia, serif;
+  font-size: 1.7rem;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.mono {
+  font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    scroll-behavior: auto !important;
+    transition: none !important;
+  }
+}

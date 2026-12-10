@@ -1,0 +1,96 @@
+"use client";
+
+import Link from "next/link";
+import { useParams, useRouter } from "next/navigation";
+import { useState } from "react";
+import { useJournal } from "@/lib/client/journal";
+import { formatPrice, formatR, formatSignedMoney, formatSignedPct, formatWhen, pnlClass } from "@/lib/format";
+import { useI18n, useTitle } from "@/lib/i18n";
+import { tradeMath } from "@/lib/trades/pnl";
+
+export default function TradeDetailPage() {
+  const params = useParams<{ id: string }>();
+  const { copy, lang } = useI18n();
+  const { trades, remove } = useJournal();
+  const router = useRouter();
+  const trade = trades.find((item) => item.id === params.id);
+  useTitle(trade?.asset ?? copy.nav.trades);
+  const [confirming, setConfirming] = useState(false);
+  const [error, setError] = useState("");
+
+  if (!trade) return <p className="text-muted">{copy.common.loading}</p>;
+  const math = tradeMath(trade);
+  const emotion = copy.emotions[trade.emotion as keyof typeof copy.emotions] ?? trade.emotion;
+  const mistake = copy.mistakes[trade.mistake as keyof typeof copy.mistakes] ?? trade.mistake;
+
+  return (
+    <div className="mx-auto max-w-3xl">
+      <Link href="/trades" className="text-sm text-muted">
+        ← {copy.trade.back}
+      </Link>
+      <div className="mt-3 flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="font-display text-4xl">{trade.asset}</h1>
+          <p className="mt-1 text-muted">
+            {trade.side === "long" ? copy.trade.long : copy.trade.short} · {trade.market} · {trade.assetClass}
+          </p>
+        </div>
+        <p className={`stat-value ${pnlClass(math.pnl)}`}>{math.pnl == null ? copy.dashboard.open : formatSignedMoney(math.pnl)}</p>
+      </div>
+      <dl className="card mt-5 grid gap-4 sm:grid-cols-2">
+        <Item label={copy.trade.entry} value={formatPrice(trade.entry)} />
+        <Item label={copy.trade.exit} value={trade.exit == null ? "—" : formatPrice(trade.exit)} />
+        <Item label={copy.trade.size} value={String(trade.size)} />
+        <Item label={copy.trade.leverage} value={`${trade.leverage}×`} />
+        <Item label={copy.trade.fees} value={formatPrice(trade.fees)} />
+        <Item label={copy.trade.stop} value={trade.stopLoss == null ? "—" : formatPrice(trade.stopLoss)} />
+        <Item label={copy.trade.take} value={trade.takeProfit == null ? "—" : formatPrice(trade.takeProfit)} />
+        <Item label="R" value={formatR(math.rMultiple)} />
+        <Item label="%" value={math.pnlPct == null ? "—" : formatSignedPct(math.pnlPct)} />
+        <Item label={copy.trade.opened} value={formatWhen(trade.openedAt, lang)} />
+        <Item label={copy.trade.closedAt} value={trade.closedAt ? formatWhen(trade.closedAt, lang) : "—"} />
+        <Item label={copy.trade.strategy} value={trade.strategy || "—"} />
+        <Item label={copy.trade.emotion} value={emotion || "—"} />
+        <Item label={copy.trade.mistake} value={mistake || "—"} />
+      </dl>
+      {trade.notes ? <p className="card mt-4 leading-7">{trade.notes}</p> : null}
+      {trade.screenshot ? (
+        // Data URLs are created in this browser from the decrypted trade.
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={trade.screenshot} alt="" className="mt-4 max-h-96 rounded-2xl border border-line" />
+      ) : null}
+      <div className="mt-5 flex flex-wrap gap-2">
+        <Link href={`/trades/${trade.id}/edit`} className="btn btn-ghost">
+          {copy.trade.edit}
+        </Link>
+        {!confirming ? (
+          <button type="button" className="btn btn-danger" onClick={() => setConfirming(true)}>
+            {copy.trade.remove}
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="btn btn-danger"
+            onClick={() => {
+              void remove(trade.id)
+                .then(() => router.push("/trades"))
+                .catch((err: unknown) => setError(err instanceof Error ? err.message : copy.common.error));
+            }}
+          >
+            {copy.trade.confirm}
+          </button>
+        )}
+      </div>
+      {error ? <p className="alert mt-4">{error}</p> : null}
+    </div>
+  );
+}
+
+function Item({ label, value }: { label: string; value: string }) {
+  return (
+    <div>
+      <dt className="text-sm text-muted">{label}</dt>
+      <dd className="mt-1">{value}</dd>
+    </div>
+  );
+}
