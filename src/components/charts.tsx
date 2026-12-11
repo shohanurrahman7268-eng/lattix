@@ -1,10 +1,12 @@
 "use client";
 
-import { formatSignedMoney, pnlClass } from "@/lib/format";
+import { useState } from "react";
+import { formatSignedMoney, formatWhen, pnlClass } from "@/lib/format";
 import { heatmapWeeks, type NamedPnl } from "@/lib/trades/stats";
 
 export function EquityChart({ points }: { points: { at: string; equity: number }[] }) {
-  if (points.length < 2) return null;
+  const [hover, setHover] = useState<number | null>(null);
+  if (points.length < 2) return <p className="text-sm text-muted">Close two trades to draw the equity curve.</p>;
   const width = 680;
   const height = 240;
   const pad = 18;
@@ -20,11 +22,29 @@ export function EquityChart({ points }: { points: { at: string; equity: number }
   const zeroY = pad + (1 - (0 - min) / span) * (height - pad * 2);
   const area = `${pad},${zeroY.toFixed(1)} ${coords.join(" ")} ${(width - pad).toFixed(1)},${zeroY.toFixed(1)}`;
   const positive = (points.at(-1)?.equity ?? 0) >= 0;
+  const active = hover ?? points.length - 1;
+  const activeCoord = coords[active]!.split(",").map(Number);
   return (
-    <svg viewBox={`0 0 ${width} ${height}`} className="h-56 w-full" role="img" aria-label="Equity curve">
+    <div>
+      <p className="mb-1 text-sm text-muted">
+        {formatWhen(points[active]!.at)} · {formatSignedMoney(points[active]!.equity)}
+      </p>
+      <svg
+        viewBox={`0 0 ${width} ${height}`}
+        className="h-56 w-full"
+        role="img"
+        aria-label="Equity curve"
+        onPointerMove={(event) => {
+          const bounds = event.currentTarget.getBoundingClientRect();
+          const ratio = Math.min(1, Math.max(0, (event.clientX - bounds.left) / bounds.width));
+          setHover(Math.round(ratio * (points.length - 1)));
+        }}
+        onPointerLeave={() => setHover(null)}
+      >
       <line x1={pad} x2={width - pad} y1={zeroY} y2={zeroY} stroke="#2a3a4d" />
       <polygon points={area} fill={positive ? "rgba(61,220,151,0.18)" : "rgba(255,141,141,0.16)"} />
       <polyline points={coords.join(" ")} fill="none" stroke={positive ? "#3ddc97" : "#ff8d8d"} strokeWidth="2.4" />
+      <circle cx={activeCoord[0]} cy={activeCoord[1]} r="4" fill={positive ? "#3ddc97" : "#ff8d8d"} />
       <text x={pad} y={16} fill="#93a3b8" fontSize="12">
         {formatSignedMoney(max)}
       </text>
@@ -32,6 +52,7 @@ export function EquityChart({ points }: { points: { at: string; equity: number }
         {formatSignedMoney(min)}
       </text>
     </svg>
+    </div>
   );
 }
 

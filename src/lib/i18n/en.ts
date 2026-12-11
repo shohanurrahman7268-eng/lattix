@@ -1,5 +1,5 @@
 export const en = {
-  meta: { bangla: "বাং", title: "Lattix" },
+  meta: { title: "Lattix" },
   nav: {
     security: "Security",
     login: "Log in",
@@ -144,6 +144,10 @@ export const en = {
     noMatch: "No coin matches that search.",
     loading: "Loading coins…",
     mark: "Mark",
+    chart: "Price chart",
+    chartError: "Could not load this chart.",
+    chartEmpty: "No price history for that range.",
+    back: "All coins",
   },
   emotions: {
     "": "—",

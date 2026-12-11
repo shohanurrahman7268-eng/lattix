@@ -299,7 +299,7 @@ function useCoinSuggestions(assetClass: Trade["assetClass"], asset: string, lock
       const q = asset.split("/")[0] ?? asset;
       void fetch(`/api/market/search?q=${encodeURIComponent(q)}`)
         .then((response) => response.json() as Promise<MarketPayload<{ coins: CoinRef[] }>>)
-        .then((body) => setMatches(body.data?.coins ?? []))
+        .then((body) => setMatches((body.data?.coins ?? []).slice(0, 12)))
         .catch(() => setMatches([]));
     }, 250);
     return () => window.clearTimeout(timer);

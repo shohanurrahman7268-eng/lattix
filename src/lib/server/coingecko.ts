@@ -198,19 +198,28 @@ async function loadList(resolved: ReturnType<typeof depsOf>): Promise<CoinRef[]>
   return coins;
 }
 
-export async function searchCoins(query: string, deps?: MarketDeps): Promise<MarketPayload<{ coins: CoinRef[]; total: number }>> {
+export async function searchCoins(
+  query: string,
+  deps?: MarketDeps,
+): Promise<MarketPayload<{ coins: CoinRef[]; total: number; matches: number }>> {
   const resolved = depsOf(deps);
   if (!coingeckoEndpoint(resolved.env)) return { available: false, reason: "missing_key", data: null };
   const loaded = await cached("list", TTL_LIST, () => loadList(resolved), resolved.now());
   if (!loaded) return { available: false, reason: "upstream", data: null };
   const q = query.trim().toLowerCase();
-  const ranked = loaded.value
+  const matched = loaded.value
     .map((coin) => ({ coin, rank: matchRank(coin, q) }))
     .filter((row) => row.rank < 99)
-    .sort((a, b) => a.rank - b.rank || a.coin.symbol.localeCompare(b.coin.symbol) || a.coin.name.localeCompare(b.coin.name))
-    .slice(0, 15)
-    .map((row) => row.coin);
-  return { available: true, stale: loaded.stale, data: { coins: ranked, total: loaded.value.length } };
+    .sort((a, b) => a.rank - b.rank || a.coin.symbol.localeCompare(b.coin.symbol) || a.coin.name.localeCompare(b.coin.name));
+  return {
+    available: true,
+    stale: loaded.stale,
+    data: {
+      coins: matched.slice(0, 50).map((row) => row.coin),
+      total: loaded.value.length,
+      matches: matched.length,
+    },
+  };
 }
 
 function matchRank(coin: CoinRef, query: string): number {
@@ -311,6 +320,62 @@ function normalizeTrending(body: unknown): TrendingCoin[] {
       rank: num(item.market_cap_rank),
       change24h: num(change?.usd),
     });
+  }
+  return out;
+}
+
+export const CHART_DAYS = [1, 7, 30, 90, 365] as const;
+export type ChartDays = (typeof CHART_DAYS)[number];
+
+export interface ChartPoint {
+  t: number;
+  p: number;
+}
+
+export function parseChartDays(value: string | null): ChartDays | null {
+  const days = Number(value ?? "7");
+  return (CHART_DAYS as readonly number[]).includes(days) ? (days as ChartDays) : null;
+}
+
+export async function getMarketChart(
+  id: string,
+  days: ChartDays,
+  deps?: MarketDeps,
+): Promise<MarketPayload<{ id: string; days: ChartDays; prices: ChartPoint[] }>> {
+  const resolved = depsOf(deps);
+  if (!coingeckoEndpoint(resolved.env)) return { available: false, reason: "missing_key", data: null };
+  const ttl = days <= 7 ? TTL_QUOTE : 5 * 60_000;
+  const loaded = await cached(
+    `chart:${id}:${days}`,
+    ttl,
+    async () => {
+      const body = await cgFetch(
+        `/coins/${encodeURIComponent(id)}/market_chart?vs_currency=usd&days=${days}`,
+        resolved,
+      );
+      const rows = (body as { prices?: unknown } | null)?.prices;
+      if (!Array.isArray(rows)) throw new UpstreamError(502);
+      const prices: ChartPoint[] = [];
+      for (const row of rows) {
+        if (!Array.isArray(row) || row.length < 2) continue;
+        const t = num(row[0]);
+        const p = num(row[1]);
+        if (t == null || p == null) continue;
+        prices.push({ t, p });
+      }
+      return downsampleChart(prices, 480);
+    },
+    resolved.now(),
+  );
+  if (!loaded) return { available: false, reason: "upstream", data: null };
+  return { available: true, stale: loaded.stale, data: { id, days, prices: loaded.value } };
+}
+
+function downsampleChart(points: ChartPoint[], max: number): ChartPoint[] {
+  if (points.length <= max) return points;
+  const out: ChartPoint[] = [];
+  for (let i = 0; i < max; i += 1) {
+    out.push(points[Math.round((i * (points.length - 1)) / (max - 1))]!);
   }
   return out;
 }

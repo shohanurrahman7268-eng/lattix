@@ -3,7 +3,8 @@ import { GET as marketsRoute } from "@/app/api/market/markets/route";
 import { GET as pricesRoute } from "@/app/api/market/prices/route";
 import { GET as tickerRoute } from "@/app/api/market/ticker/route";
 import { coinIdForTrade } from "@/lib/market/resolve";
-import { getMarkets, getPrices, getTicker, resetMarketCache, searchCoins } from "@/lib/server/coingecko";
+import { getMarketChart, getMarkets, getPrices, getTicker, resetMarketCache, searchCoins } from "@/lib/server/coingecko";
+import { GET as chartRoute } from "@/app/api/market/chart/route";
 import { unrealizedPnl } from "@/lib/trades/pnl";
 
 const secret = "test-coingecko-key";
@@ -106,6 +107,27 @@ describe("CoinGecko proxy", () => {
     expect(bad.status).toBe(400);
     const markets = await marketsRoute(new Request("http://lattix.test/api/market/markets?page=0"), routeContext);
     expect(markets.status).toBe(400);
+  });
+
+  it("loads a market chart for any coin id and timeframe", async () => {
+    const fetchMock = vi.fn(async (url: string) => {
+      expect(String(url)).toContain("/coins/solana/market_chart?vs_currency=usd&days=30");
+      return jsonResponse({
+        prices: [
+          [1_700_000_000_000, 10],
+          [1_700_086_400_000, 12],
+          [1_700_172_800_000, 11],
+        ],
+      });
+    });
+    const chart = await getMarketChart("solana", 30, { fetch: fetchMock as typeof fetch, env: { COINGECKO_API_KEY: secret } });
+    expect(chart.available).toBe(true);
+    expect(chart.data?.prices).toHaveLength(3);
+    expect(chart.data?.prices[1]?.p).toBe(12);
+    const bad = await chartRoute(new Request("http://lattix.test/api/market/chart?id=bitcoin&days=2"), routeContext);
+    expect(bad.status).toBe(400);
+    const missing = await getMarketChart("bitcoin", 1, { fetch: fetchMock as typeof fetch, env: {} });
+    expect(missing.reason).toBe("missing_key");
   });
 
   it("falls back when a price lookup fails and never had a cached mark", async () => {

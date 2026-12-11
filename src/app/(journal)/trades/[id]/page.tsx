@@ -12,7 +12,7 @@ import { tradeMath, unrealizedPnl } from "@/lib/trades/pnl";
 
 export default function TradeDetailPage() {
   const params = useParams<{ id: string }>();
-  const { copy, lang } = useI18n();
+  const { copy } = useI18n();
   const { trades, remove } = useJournal();
   const router = useRouter();
   const trade = trades.find((item) => item.id === params.id);
@@ -63,8 +63,8 @@ export default function TradeDetailPage() {
         <Item label={copy.trade.take} value={trade.takeProfit == null ? "—" : formatPrice(trade.takeProfit)} />
         <Item label="R" value={formatR(math.rMultiple)} />
         <Item label="%" value={math.pnlPct == null ? "—" : formatSignedPct(math.pnlPct)} />
-        <Item label={copy.trade.opened} value={formatWhen(trade.openedAt, lang)} />
-        <Item label={copy.trade.closedAt} value={trade.closedAt ? formatWhen(trade.closedAt, lang) : "—"} />
+        <Item label={copy.trade.opened} value={formatWhen(trade.openedAt)} />
+        <Item label={copy.trade.closedAt} value={trade.closedAt ? formatWhen(trade.closedAt) : "—"} />
         <Item label={copy.trade.strategy} value={trade.strategy || "—"} />
         <Item label={copy.trade.emotion} value={emotion || "—"} />
         <Item label={copy.trade.mistake} value={mistake || "—"} />

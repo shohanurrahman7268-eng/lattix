@@ -1,4 +1,5 @@
 import { mkdirSync } from "node:fs";
+import { buildPostgresPoolOptions } from "@/lib/server/postgres-config";
 import { SCHEMA_STATEMENTS } from "@/lib/server/schema";
 
 export type Query = <T = Record<string, unknown>>(text: string, params?: unknown[]) => Promise<T[]>;
@@ -47,7 +48,7 @@ async function openPostgres(): Promise<Database> {
   const connectionString = process.env.DATABASE_URL;
   if (!connectionString) throw new Error("DATABASE_URL is not set.");
   const { default: pg } = await import("pg");
-  const pool = new pg.Pool({ connectionString, max: 1 });
+  const pool = new pg.Pool(buildPostgresPoolOptions(connectionString, process.env.DATABASE_SSL_CA));
   const query: Query = async (text, params = []) => {
     const result = await pool.query(text, params);
     return result.rows;

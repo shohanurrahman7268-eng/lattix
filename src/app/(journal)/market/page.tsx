@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Sparkline } from "@/components/sparkline";
 import { formatCompactUsd, formatPrice, formatSignedPct, pnlClass } from "@/lib/format";
@@ -9,6 +10,7 @@ import { MARKET_PAGE_SIZE, type CoinRef, type GlobalStats, type MarketCoin, type
 
 export default function MarketPage() {
   const { copy } = useI18n();
+  const router = useRouter();
   useTitle(copy.market.title);
   const [global, setGlobal] = useState<GlobalStats | null>(null);
   const [trending, setTrending] = useState<TrendingCoin[]>([]);
@@ -20,7 +22,6 @@ export default function MarketPage() {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<CoinRef[] | null>(null);
   const [total, setTotal] = useState<number | null>(null);
-  const [picked, setPicked] = useState<MarketCoin | null>(null);
   const [jump, setJump] = useState("1");
   const loadingRef = useRef(false);
 
@@ -84,12 +85,6 @@ export default function MarketPage() {
     return () => window.clearTimeout(timer);
   }, [query]);
 
-  async function openCoin(id: string) {
-    const response = await fetch(`/api/market/coin?id=${encodeURIComponent(id)}`);
-    const body = (await response.json()) as MarketPayload<{ coin: MarketCoin | null }>;
-    setPicked(body.data?.coin ?? null);
-  }
-
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -115,10 +110,10 @@ export default function MarketPage() {
           <h2 className="mb-2 text-sm text-muted">{copy.market.trending}</h2>
           <div className="flex gap-2 overflow-x-auto pb-1">
             {trending.map((coin) => (
-              <button key={coin.id} type="button" className="btn btn-ghost shrink-0" onClick={() => void openCoin(coin.id)}>
+              <Link key={coin.id} href={`/market/${encodeURIComponent(coin.id)}`} className="btn btn-ghost shrink-0">
                 {coin.symbol.toUpperCase()}
                 <span className={pnlClass(coin.change24h)}>{coin.change24h == null ? "" : formatSignedPct(coin.change24h)}</span>
-              </button>
+              </Link>
             ))}
           </div>
         </section>
@@ -127,7 +122,6 @@ export default function MarketPage() {
         <label htmlFor="coin-search">{copy.market.search}</label>
         <input id="coin-search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="bitcoin, ETH, solana" />
       </div>
-      {picked ? <CoinCard coin={picked} action={copy.market.useTrade} /> : null}
       {results ? (
         results.length === 0 ? (
           <p className="text-muted">{copy.market.noMatch}</p>
@@ -135,11 +129,11 @@ export default function MarketPage() {
           <ul className="grid gap-2">
             {results.map((coin) => (
               <li key={coin.id} className="card flex flex-wrap items-center justify-between gap-3">
-                <button type="button" className="text-left" onClick={() => void openCoin(coin.id)}>
+                <Link href={`/market/${encodeURIComponent(coin.id)}`} className="text-left no-underline">
                   <span className="font-medium uppercase">{coin.symbol}</span>
                   <span className="ml-2 text-muted">{coin.name}</span>
                   <span className="mt-1 block text-xs text-muted">{coin.id}</span>
-                </button>
+                </Link>
                 <Link className="btn btn-primary" href={`/trades/new?coin=${encodeURIComponent(coin.id)}&asset=${encodeURIComponent(coin.symbol.toUpperCase())}`}>
                   {copy.market.useTrade}
                 </Link>
@@ -164,9 +158,13 @@ export default function MarketPage() {
               </thead>
               <tbody>
                 {coins.map((coin) => (
-                  <tr key={coin.id} className="border-t border-line">
+                  <tr
+                    key={coin.id}
+                    className="cursor-pointer border-t border-line"
+                    onClick={() => router.push(`/market/${encodeURIComponent(coin.id)}`)}
+                  >
                     <td className="px-2 py-3">
-                      <div className="flex items-center gap-2">
+                      <Link href={`/market/${encodeURIComponent(coin.id)}`} className="flex items-center gap-2 no-underline">
                         {coin.image ? (
                           // Coin icons are served by CoinGecko's image host, allowed in CSP.
                           // eslint-disable-next-line @next/next/no-img-element
@@ -176,7 +174,7 @@ export default function MarketPage() {
                           <div className="font-medium uppercase">{coin.symbol}</div>
                           <div className="text-xs text-muted">{coin.name}</div>
                         </div>
-                      </div>
+                      </Link>
                     </td>
                     <td className="px-2 py-3">${formatPrice(coin.price)}</td>
                     <td className={`px-2 py-3 ${pnlClass(coin.change24h)}`}>{coin.change24h == null ? "—" : formatSignedPct(coin.change24h)}</td>
@@ -184,7 +182,9 @@ export default function MarketPage() {
                     <td className="px-2 py-3">{coin.marketCap == null ? "—" : formatCompactUsd(coin.marketCap)}</td>
                     <td className="px-2 py-3">{coin.volume == null ? "—" : formatCompactUsd(coin.volume)}</td>
                     <td className="px-2 py-3">
-                      <Sparkline values={coin.sparkline} positive={(coin.change7d ?? 0) >= 0} />
+                      <Link href={`/market/${encodeURIComponent(coin.id)}`} className="inline-flex no-underline" aria-label={`${coin.name} chart`}>
+                        <Sparkline values={coin.sparkline} positive={(coin.change7d ?? 0) >= 0} />
+                      </Link>
                     </td>
                   </tr>
                 ))}
@@ -238,23 +238,3 @@ function pnlClassSafe(hint: string): string {
   return "text-muted";
 }
 
-function CoinCard({ coin, action }: { coin: MarketCoin; action: string }) {
-  return (
-    <article className="card flex flex-wrap items-center justify-between gap-4">
-      <div>
-        <h2 className="font-display text-2xl uppercase">{coin.symbol}</h2>
-        <p className="text-muted">{coin.name}</p>
-        <p className="stat-value mt-2">${formatPrice(coin.price)}</p>
-        <p className="mt-1 text-sm text-muted">
-          <span className={pnlClass(coin.change24h)}>{coin.change24h == null ? "—" : formatSignedPct(coin.change24h)}</span>
-          {" · "}
-          <span className={pnlClass(coin.change7d)}>{coin.change7d == null ? "—" : formatSignedPct(coin.change7d)}</span>
-        </p>
-      </div>
-      <Sparkline values={coin.sparkline} positive={(coin.change7d ?? 0) >= 0} />
-      <Link className="btn btn-primary" href={`/trades/new?coin=${encodeURIComponent(coin.id)}&asset=${encodeURIComponent(coin.symbol.toUpperCase())}`}>
-        {action}
-      </Link>
-    </article>
-  );
-}

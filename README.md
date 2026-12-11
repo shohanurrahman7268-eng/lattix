@@ -4,7 +4,7 @@ Lattix is a trading journal for crypto, stocks, and forex. Trade rows are encryp
 
 Owner: Shohanur Rahman.
 
-The interface is English, with a Bengali toggle.
+The interface is English.
 
 ![Landing page with the live price ticker](docs/screenshots/ticker.png)
 
@@ -18,7 +18,7 @@ The interface is English, with a Bengali toggle.
 - Live CoinGecko ticker for the top coins.
 - Coin search while adding a crypto trade, and “use current price” to fill entry or exit.
 - Live unrealized P&L for open crypto trades, kept separate from realized totals.
-- Market page over the full CoinGecko list: 250 coins per page, global stats, trending coins, sparklines, and search across every listed coin.
+- Market page over the full CoinGecko list: 250 coins per page, global stats, trending coins, sparklines, and search across every listed coin. Click any coin for an interactive price chart (24h, 7d, 30d, 90d, 1y).
 
 ## Tech stack
 
@@ -81,12 +81,15 @@ The browser talks only to these routes:
 - `GET /api/market/markets?page=` — one page of 250 coins from `/coins/markets`, with sparkline and 24h/7d changes
 - `GET /api/market/search?q=` — search over `/coins/list`
 - `GET /api/market/prices?ids=` — marks for open trades, ids only
-- `GET /api/market/coin?id=` — one coin, used from search and trending
+- `GET /api/market/coin?id=` — one coin, used on the chart page
+- `GET /api/market/chart?id=&days=` — `/coins/{id}/market_chart` for 1, 7, 30, 90, or 365 days. Short ranges are cached for 60 seconds; 30d and longer for 5 minutes.
 - `GET /api/market/overview` — `/global` and `/search/trending`
 
 Quotes, pages, and prices are cached for about 60 seconds. The full coin list is cached for about 24 hours. If a refresh fails, the last cached value is served. If the key is missing or CoinGecko errors and nothing is cached, the routes return `available: false` and the journal keeps working. Market routes are rate-limited per IP.
 
-![Market page: global stats and the first page of coins](docs/screenshots/market.png)
+![Market page in English, with the full coin table](docs/screenshots/market.png)
+
+![Bitcoin price chart, 30-day range](docs/screenshots/coin-chart.png)
 
 ![Search across the full CoinGecko list](docs/screenshots/market-search.png)
 
@@ -132,6 +135,7 @@ npm start
 | --- | --- | --- |
 | `SERVER_ENCRYPTION_KEY` | Always | 32 random bytes, base64. Encrypts TOTP secrets at rest. It does not encrypt the journal. |
 | `DATABASE_URL` | On Vercel | Postgres connection string. Supabase, Neon, and any other Postgres work. Leave unset locally to use PGlite. |
+| `DATABASE_SSL_CA` | No | PEM of the database CA. Set this on Vercel when Supabase reports `self-signed certificate in certificate chain`. The app verifies the server with this CA (`rejectUnauthorized: true`) and drops `sslmode`, `sslrootcert`, `sslcert`, `sslkey`, and `uselibpqcompat` from the URL so they do not override it. Newlines may be written as `\n`. |
 | `DATABASE_DRIVER` | No | `postgres` or `pglite`. Default: `postgres` when `DATABASE_URL` is set, otherwise `pglite`. |
 | `PGLITE_DATA_DIR` | No | Local PGlite directory. Default `.data/pglite`. Use `memory` for a throwaway database. |
 | `COINGECKO_API_KEY` | For live prices | Server-only CoinGecko key. Empty means the ticker and market page say prices are unavailable. |

@@ -30,11 +30,6 @@ body {
   font-family: var(--font-sans);
 }
 
-html[lang="bn"] body,
-html[lang="bn"] .font-display {
-  font-family: var(--font-bn), var(--font-sans), sans-serif;
-}
-
 :focus-visible {
   outline: 2px solid var(--color-mint);
   outline-offset: 2px;

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { LanguageToggle, useI18n } from "@/lib/i18n";
+import { useI18n } from "@/lib/i18n";
 import { useSession } from "@/lib/client/session";
 import { Logo } from "@/components/logo";
 import { PriceTicker } from "@/components/ticker";
@@ -17,7 +17,6 @@ export function MarketingShell({ children }: { children: React.ReactNode }) {
           <span className="font-display text-xl tracking-tight">Lattix</span>
         </Link>
         <div className="flex items-center gap-2 sm:gap-3">
-          <LanguageToggle />
           <Link href="/security" className="btn btn-ghost hidden sm:inline-flex">
             {copy.nav.security}
           </Link>
@@ -71,7 +70,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           ))}
         </nav>
         <div className="mt-6 space-y-3">
-          <LanguageToggle />
           <p className="truncate text-sm text-muted">{user?.email}</p>
           <div className="flex gap-2">
             <button type="button" className="btn btn-ghost" onClick={() => { lock(); router.push("/unlock"); }}>
@@ -89,7 +87,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <Logo size={32} />
             <span className="font-display text-lg">Lattix</span>
           </Link>
-          <LanguageToggle />
         </header>
         <PriceTicker />
         <main className="mx-auto w-full max-w-6xl px-4 py-6 pb-28 md:px-8 md:py-8 md:pb-10">{children}</main>

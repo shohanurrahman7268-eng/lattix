@@ -10,7 +10,7 @@ import { coinIdForTrade } from "@/lib/market/resolve";
 import { tradeMath, unrealizedPnl } from "@/lib/trades/pnl";
 
 export default function TradesPage() {
-  const { copy, lang } = useI18n();
+  const { copy } = useI18n();
   const { trades, loading } = useJournal();
   useTitle(copy.nav.trades);
   const [filter, setFilter] = useState<"all" | "open" | "closed">("all");
@@ -64,7 +64,7 @@ export default function TradesPage() {
                     {trade.side === "long" ? copy.trade.long : copy.trade.short} · {trade.market === "spot" ? copy.trade.spot : copy.trade.futures} · {trade.strategy || copy.dashboard.untagged}
                   </p>
                 </div>
-                <p className="text-sm text-muted">{formatWhen(trade.openedAt, lang)}</p>
+                <p className="text-sm text-muted">{formatWhen(trade.openedAt)}</p>
                 <p className={`stat-value text-2xl ${pnlClass(live?.pnl ?? math.pnl)}`}>
                   {live ? formatSignedMoney(live.pnl) : math.pnl == null ? copy.dashboard.open : formatSignedMoney(math.pnl)}
                   {live ? <span className="ml-2 text-xs text-muted">{copy.dashboard.live}</span> : null}

@@ -44,10 +44,10 @@ export function formatR(value: number | null): string {
   return `${value.toFixed(2)}R`;
 }
 
-export function formatWhen(iso: string, lang: "en" | "bn"): string {
+export function formatWhen(iso: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return iso;
-  return new Intl.DateTimeFormat(lang === "bn" ? "bn-BD" : "en-GB", {
+  return new Intl.DateTimeFormat("en-GB", {
     dateStyle: "medium",
     timeStyle: "short",
   }).format(date);
