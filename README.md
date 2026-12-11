@@ -18,6 +18,7 @@ The interface is English.
 - Live CoinGecko ticker for the top coins.
 - Coin search while adding a crypto trade, and “use current price” to fill entry or exit.
 - Live unrealized P&L for open crypto trades, kept separate from realized totals.
+- Non-custodial mainnet swaps from your own MetaMask (or another injected EVM wallet) through the public KyberSwap aggregator. Lattix never holds funds or keys. The wallet signs with secp256k1, which is separate from the post-quantum journal vault.
 - Market page over the full CoinGecko list: 250 coins per page, global stats, trending coins, sparklines, and search across every listed coin. Click any coin for an interactive price chart (24h, 7d, 30d, 90d, 1y).
 
 ## Tech stack

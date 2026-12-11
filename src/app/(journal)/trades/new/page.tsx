@@ -21,14 +21,26 @@ function NewTradeForm() {
   useTitle(copy.trade.new);
   const coin = params.get("coin");
   const asset = params.get("asset");
+  const numberParam = (key: string) => {
+    const raw = params.get(key);
+    if (!raw) return undefined;
+    const value = Number(raw);
+    return Number.isFinite(value) ? value : undefined;
+  };
+  const side = params.get("side") === "short" ? "short" : "long";
+  const market = params.get("market") === "futures" ? "futures" : "spot";
   const preset: Partial<Trade> | undefined =
     coin || asset
       ? {
-          asset: asset ? `${asset}/USDT` : "",
+          asset: asset ? (asset.includes("/") ? asset : `${asset}/USDT`) : "",
           assetClass: "crypto",
           coinId: coin,
-          market: "spot",
-          side: "long",
+          market,
+          side,
+          entry: numberParam("entry"),
+          size: numberParam("size"),
+          fees: numberParam("fees"),
+          notes: params.get("notes") ?? "",
         }
       : undefined;
   return (

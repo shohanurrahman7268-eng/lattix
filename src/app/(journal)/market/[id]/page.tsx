@@ -112,12 +112,17 @@ export default function CoinChartPage() {
         {error ? <p className="alert">{error}</p> : null}
         {!loading && points && points.length > 1 ? <PriceChart points={points} /> : null}
       </section>
-      <Link
-        className="btn btn-primary"
-        href={`/trades/new?coin=${encodeURIComponent(id)}&asset=${encodeURIComponent(symbol)}`}
-      >
-        {copy.market.useTrade}
-      </Link>
+      <div className="flex flex-wrap gap-2">
+        <Link className="btn btn-primary" href={`/trade?buy=${encodeURIComponent(symbol)}`}>
+          {copy.nav.trade}
+        </Link>
+        <Link
+          className="btn btn-ghost"
+          href={`/trades/new?coin=${encodeURIComponent(id)}&asset=${encodeURIComponent(symbol)}`}
+        >
+          {copy.market.useTrade}
+        </Link>
+      </div>
     </div>
   );
 }

@@ -37,6 +37,7 @@ export function MarketingShell({ children }: { children: React.ReactNode }) {
 const links = [
   ["/dashboard", "dashboard"],
   ["/trades", "trades"],
+  ["/trade", "trade"],
   ["/market", "market"],
   ["/import", "import"],
   ["/settings", "settings"],
@@ -50,6 +51,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const label = {
     dashboard: copy.nav.dashboard,
     trades: copy.nav.trades,
+    trade: copy.nav.trade,
     market: copy.nav.market,
     import: copy.nav.import,
     settings: copy.nav.settings,
@@ -64,7 +66,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </Link>
         <nav className="flex flex-1 flex-col gap-1">
           {links.map(([href, key]) => (
-            <Link key={href} href={href} data-active={path.startsWith(href)} className="nav-link">
+            <Link key={href} href={href} data-active={path === href || path.startsWith(`${href}/`)} className="nav-link">
               {label[key]}
             </Link>
           ))}
@@ -90,9 +92,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </header>
         <PriceTicker />
         <main className="mx-auto w-full max-w-6xl px-4 py-6 pb-28 md:px-8 md:py-8 md:pb-10">{children}</main>
-        <nav className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-line bg-ink/95 backdrop-blur md:hidden">
+        <nav className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-6 border-t border-line bg-ink/95 backdrop-blur md:hidden">
           {links.map(([href, key]) => (
-            <Link key={href} href={href} data-active={path.startsWith(href)} className="nav-link justify-center rounded-none px-1 py-3 text-[11px]">
+            <Link key={href} href={href} data-active={path === href || path.startsWith(`${href}/`)} className="nav-link justify-center rounded-none px-1 py-3 text-[10px]">
               {label[key]}
             </Link>
           ))}
