@@ -9,15 +9,15 @@ export default function SecurityPage() {
   return (
     <MarketingShell>
       <article className="mx-auto max-w-3xl px-4 pb-20">
-        <p className="text-sm uppercase tracking-[0.18em] text-gold">Lattix</p>
-        <h1 className="font-display mt-3 text-4xl leading-tight md:text-5xl">{copy.security.title}</h1>
-        <p className="mt-5 text-lg leading-8 text-muted">{copy.security.lede}</p>
+        <p className="text-base font-semibold tracking-[0.14em] text-gold uppercase">Lattix</p>
+        <h1 className="mt-3 text-4xl leading-tight font-bold md:text-5xl">{copy.security.title}</h1>
+        <p className="mt-5 text-xl leading-8 text-muted">{copy.security.lede}</p>
         <div className="mt-10 space-y-8">
           {copy.security.sections.map((section) => (
             <section key={section.heading} className="card">
-              <h2 className="font-display text-2xl">{section.heading}</h2>
+              <h2 className="text-2xl font-bold">{section.heading}</h2>
               {section.paragraphs.map((paragraph) => (
-                <p key={paragraph.slice(0, 48)} className="mt-3 leading-7 text-muted">
+                <p key={paragraph.slice(0, 48)} className="mt-3 text-lg leading-8 text-muted">
                   {paragraph}
                 </p>
               ))}

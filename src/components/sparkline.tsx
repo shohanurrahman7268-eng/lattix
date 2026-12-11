@@ -13,8 +13,8 @@ export function Sparkline({ values, positive }: { values: number[]; positive: bo
     })
     .join(" ");
   return (
-    <svg viewBox={`0 0 ${width} ${height}`} className="h-7 w-20" aria-hidden="true">
-      <polyline points={points} fill="none" stroke={positive ? "#3ddc97" : "#ff8d8d"} strokeWidth="1.6" />
+    <svg viewBox={`0 0 ${width} ${height}`} className="h-9 w-24" aria-hidden="true">
+      <polyline points={points} fill="none" stroke={positive ? "#00c896" : "#ff4d6a"} strokeWidth="2" />
     </svg>
   );
 }

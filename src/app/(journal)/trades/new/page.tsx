@@ -45,7 +45,7 @@ function NewTradeForm() {
       : undefined;
   return (
     <div>
-      <Link href="/trades" className="text-sm text-muted">
+      <Link href="/trades" className="text-base text-muted">
         ← {copy.trade.back}
       </Link>
       <h1 className="font-display mt-3 mb-5 text-4xl">{copy.trade.new}</h1>

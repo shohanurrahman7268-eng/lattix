@@ -50,8 +50,30 @@ export default function DashboardPage() {
 
   return (
     <div className="space-y-5">
+      <section className="card">
+        <p className="text-base text-muted">{copy.dashboard.total}</p>
+        <p className={`stat-value mt-2 text-4xl ${pnlClass(stats.totalPnl)}`}>{formatSignedMoney(stats.totalPnl)}</p>
+        <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <Link href="/trade" className="quick-action">
+            {copy.nav.trade}
+            <span>Swap</span>
+          </Link>
+          <Link href="/market" className="quick-action">
+            {copy.nav.market}
+            <span>Prices</span>
+          </Link>
+          <Link href="/trades" className="quick-action">
+            {copy.nav.trades}
+            <span>Journal</span>
+          </Link>
+          <Link href="/security" className="quick-action">
+            {copy.nav.security}
+            <span>Vault</span>
+          </Link>
+        </div>
+      </section>
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <h1 className="font-display text-4xl">{copy.dashboard.title}</h1>
+        <h1 className="text-4xl font-bold">{copy.dashboard.title}</h1>
         <Link href="/trades/new" className="btn btn-primary">
           {copy.trade.new}
         </Link>
@@ -65,16 +87,16 @@ export default function DashboardPage() {
           <button type="button" className="btn btn-ghost mt-4" disabled={busy} onClick={() => void loadPractice()}>
             {busy ? copy.auth.working : copy.dashboard.practice}
           </button>
-          {message ? <p className="mt-3 text-sm text-muted">{message}</p> : null}
+          {message ? <p className="mt-3 text-base text-muted">{message}</p> : null}
         </section>
       ) : null}
       {openCrypto.length > 0 ? (
         <section className="card">
-          <p className="text-sm text-muted">{copy.dashboard.openPnl}</p>
+          <p className="text-base text-muted">{copy.dashboard.openPnl}</p>
           <p className={`stat-value mt-2 ${pnlClass(live.count ? live.pnl : null)}`}>
             {live.count ? formatSignedMoney(live.pnl) : available ? "—" : copy.market.unavailable}
           </p>
-          <p className="mt-1 text-sm text-muted">
+          <p className="mt-1 text-base text-muted">
             {copy.dashboard.live} · {live.count}/{openCrypto.length}
           </p>
         </section>
@@ -94,30 +116,30 @@ export default function DashboardPage() {
         <Stat label={`${copy.dashboard.closed} / ${copy.dashboard.open}`} value={`${stats.closedCount} / ${stats.openCount}`} />
       </section>
       <section className="card">
-        <h2 className="font-display text-2xl">{copy.dashboard.equity}</h2>
+        <h2 className="text-2xl font-bold">{copy.dashboard.equity}</h2>
         <div className="mt-3">
           <EquityChart points={stats.equity} />
         </div>
       </section>
       <section className="grid gap-4 lg:grid-cols-2">
         <article className="card">
-          <h2 className="font-display mb-4 text-2xl">{copy.dashboard.byAsset}</h2>
+          <h2 className="mb-4 text-2xl font-bold">{copy.dashboard.byAsset}</h2>
           <PnlBars rows={stats.byAsset} />
         </article>
         <article className="card">
-          <h2 className="font-display mb-4 text-2xl">{copy.dashboard.byStrategy}</h2>
+          <h2 className="mb-4 text-2xl font-bold">{copy.dashboard.byStrategy}</h2>
           <PnlBars rows={stats.byStrategy.map((row) => ({ ...row, name: row.name === "Untagged" ? copy.dashboard.untagged : row.name }))} />
         </article>
         <article className="card">
-          <h2 className="font-display mb-4 text-2xl">{copy.dashboard.byDay}</h2>
+          <h2 className="mb-4 text-2xl font-bold">{copy.dashboard.byDay}</h2>
           <PnlBars rows={stats.byWeekday.map((row, index) => ({ ...row, name: copy.weekdays[index] ?? row.name }))} />
         </article>
         <article className="card">
-          <h2 className="font-display mb-4 text-2xl">{copy.dashboard.heat}</h2>
+          <h2 className="mb-4 text-2xl font-bold">{copy.dashboard.heat}</h2>
           <Heatmap daily={stats.daily} labels={copy.weekdays} />
         </article>
       </section>
-      <p className="text-sm leading-6 text-muted">{copy.dashboard.formula}</p>
+      <p className="text-base leading-7 text-muted">{copy.dashboard.formula}</p>
     </div>
   );
 }
@@ -125,9 +147,9 @@ export default function DashboardPage() {
 function Stat({ label, value, hint, className }: { label: string; value: string; hint?: string; className?: string }) {
   return (
     <article className="card">
-      <p className="text-sm text-muted">{label}</p>
+      <p className="text-base text-muted">{label}</p>
       <p className={`stat-value mt-2 ${className ?? ""}`}>{value}</p>
-      {hint ? <p className="mt-1 text-sm text-muted">{hint}</p> : null}
+      {hint ? <p className="mt-1 text-base text-muted">{hint}</p> : null}
     </article>
   );
 }

@@ -70,7 +70,7 @@ export default function CoinChartPage() {
   const symbol = coin?.symbol?.toUpperCase() || id;
   return (
     <div className="space-y-5">
-      <Link href="/market" className="text-sm text-muted">
+      <Link href="/market" className="text-base text-muted">
         ← {copy.market.back}
       </Link>
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -80,14 +80,14 @@ export default function CoinChartPage() {
             <img src={coin.image} alt="" width={40} height={40} className="h-10 w-10 rounded-full" />
           ) : null}
           <div>
-            <h1 className="font-display text-4xl uppercase">{symbol}</h1>
-            <p className="text-muted">{coin?.name ?? id}</p>
+            <h1 className="text-4xl font-bold uppercase">{symbol}</h1>
+            <p className="text-lg text-muted">{coin?.name ?? id}</p>
           </div>
         </div>
         {coin ? (
           <div className="text-right">
-            <p className="stat-value">${formatPrice(coin.price)}</p>
-            <p className={`text-sm ${pnlClass(coin.change24h)}`}>
+            <p className="stat-value text-4xl">${formatPrice(coin.price)}</p>
+            <p className={`text-lg font-semibold ${pnlClass(coin.change24h)}`}>
               {coin.change24h == null ? "—" : formatSignedPct(coin.change24h)} 24h
             </p>
           </div>

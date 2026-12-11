@@ -32,7 +32,7 @@ export default function TradeDetailPage() {
 
   return (
     <div className="mx-auto max-w-3xl">
-      <Link href="/trades" className="text-sm text-muted">
+      <Link href="/trades" className="text-base text-muted">
         ← {copy.trade.back}
       </Link>
       <div className="mt-3 flex flex-wrap items-end justify-between gap-3">
@@ -47,7 +47,7 @@ export default function TradeDetailPage() {
             {live ? formatSignedMoney(live.pnl) : math.pnl == null ? copy.dashboard.open : formatSignedMoney(math.pnl)}
           </p>
           {live && mark ? (
-            <p className="text-sm text-muted">
+            <p className="text-base text-muted">
               {copy.dashboard.live} · {copy.market.mark} ${formatPrice(mark)}
             </p>
           ) : null}
@@ -105,7 +105,7 @@ export default function TradeDetailPage() {
 function Item({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <dt className="text-sm text-muted">{label}</dt>
+      <dt className="text-base text-muted">{label}</dt>
       <dd className="mt-1">{value}</dd>
     </div>
   );

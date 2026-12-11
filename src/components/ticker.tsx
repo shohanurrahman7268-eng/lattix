@@ -33,11 +33,11 @@ export function PriceTicker() {
   }, []);
 
   if (reason === "loading") {
-    return <div className="border-b border-line px-4 py-2 text-sm text-muted">{copy.market.loading}</div>;
+    return <div className="border-b border-line px-4 py-3 text-base text-muted">{copy.market.loading}</div>;
   }
   if (reason || coins.length === 0) {
     return (
-      <div className="border-b border-line px-4 py-2 text-sm text-muted">
+      <div className="border-b border-line px-4 py-3 text-base text-muted">
         {reason === "missing_key" ? copy.market.missing : copy.market.unavailable}
       </div>
     );
@@ -46,9 +46,9 @@ export function PriceTicker() {
   const loop = [...coins, ...coins];
   return (
     <div className="max-w-full overflow-hidden border-b border-line bg-panel/70">
-      <div className="ticker-track flex w-max gap-6 py-2 pr-6">
+      <div className="ticker-track flex w-max gap-8 py-3 pr-8">
         {loop.map((coin, index) => (
-          <span key={`${coin.id}-${index}`} className="flex items-baseline gap-2 text-sm">
+          <span key={`${coin.id}-${index}`} className="flex items-baseline gap-2 text-base">
             <span className="font-medium uppercase">{coin.symbol}</span>
             <span>${formatPrice(coin.price)}</span>
             <span className={pnlClass(coin.change24h)}>{coin.change24h == null ? "—" : formatSignedPct(coin.change24h)}</span>

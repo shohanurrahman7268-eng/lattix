@@ -71,7 +71,7 @@ export default function SignupPage() {
             <button className="btn btn-primary" disabled={busy} type="submit">
               {busy ? copy.auth.sealing : copy.auth.create}
             </button>
-            <p className="text-sm text-muted">
+            <p className="text-base text-muted">
               {copy.auth.have} <Link href="/login">{copy.nav.login}</Link>
             </p>
           </form>
@@ -79,7 +79,7 @@ export default function SignupPage() {
           <section className="card mt-6">
             <h2 className="font-display text-2xl">{copy.auth.recoveryTitle}</h2>
             <p className="mt-3 leading-7 text-muted">{copy.auth.recoveryBody}</p>
-            <p className="mono mt-4 break-all rounded-xl bg-ink p-4 text-sm text-gold">{recovery}</p>
+            <p className="mono mt-4 break-all rounded-xl bg-ink p-4 text-base text-gold">{recovery}</p>
             <div className="mt-4 flex flex-wrap gap-2">
               <button
                 type="button"
@@ -99,7 +99,7 @@ export default function SignupPage() {
                 {copy.auth.download}
               </button>
             </div>
-            <label className="mt-4 flex items-start gap-2 text-sm">
+            <label className="mt-4 flex items-start gap-2 text-base">
               <input type="checkbox" checked={saved} onChange={(event) => setSaved(event.target.checked)} />
               {copy.auth.saved}
             </label>

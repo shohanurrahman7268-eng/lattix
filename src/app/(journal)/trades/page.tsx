@@ -42,7 +42,7 @@ export default function TradesPage() {
           </button>
         ))}
         <input
-          className="min-w-48 flex-1 rounded-full border border-line bg-panel px-4 py-2"
+          className="min-h-12 min-w-48 flex-1 rounded-full border border-line bg-panel px-4 text-base"
           placeholder={copy.trade.search}
           value={query}
           onChange={(event) => setQuery(event.target.value)}
@@ -60,16 +60,16 @@ export default function TradesPage() {
               <Link href={`/trades/${trade.id}`} className="card grid gap-2 no-underline md:grid-cols-[1.2fr_0.8fr_0.8fr_auto] md:items-center">
                 <div>
                   <p className="font-display text-xl">{trade.asset}</p>
-                  <p className="text-sm text-muted">
+                  <p className="text-base text-muted">
                     {trade.side === "long" ? copy.trade.long : copy.trade.short} · {trade.market === "spot" ? copy.trade.spot : copy.trade.futures} · {trade.strategy || copy.dashboard.untagged}
                   </p>
                 </div>
-                <p className="text-sm text-muted">{formatWhen(trade.openedAt)}</p>
+                <p className="text-base text-muted">{formatWhen(trade.openedAt)}</p>
                 <p className={`stat-value text-2xl ${pnlClass(live?.pnl ?? math.pnl)}`}>
                   {live ? formatSignedMoney(live.pnl) : math.pnl == null ? copy.dashboard.open : formatSignedMoney(math.pnl)}
-                  {live ? <span className="ml-2 text-xs text-muted">{copy.dashboard.live}</span> : null}
+                  {live ? <span className="ml-2 text-base text-muted">{copy.dashboard.live}</span> : null}
                 </p>
-                <p className="text-sm text-muted">{formatR(math.rMultiple)}</p>
+                <p className="text-base text-muted">{formatR(math.rMultiple)}</p>
               </Link>
             </li>
           );

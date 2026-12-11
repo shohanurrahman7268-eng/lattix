@@ -74,12 +74,12 @@ export default function ImportPage() {
           />
         </div>
         {parsed ? (
-          <p className="text-sm text-muted">
+          <p className="text-base text-muted">
             {parsed.trades.length} {copy.csv.ready}. {copy.csv.errors}: {parsed.errors.length}
           </p>
         ) : null}
         {parsed?.errors.slice(0, 8).map((row) => (
-          <p key={`${row.line}-${row.message}`} className="text-sm text-danger">
+          <p key={`${row.line}-${row.message}`} className="text-base text-danger">
             {row.line}: {row.message}
           </p>
         ))}

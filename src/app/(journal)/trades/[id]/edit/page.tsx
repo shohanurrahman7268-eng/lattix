@@ -15,7 +15,7 @@ export default function EditTradePage() {
   if (!trade) return <p className="text-muted">{copy.common.loading}</p>;
   return (
     <div>
-      <Link href={`/trades/${trade.id}`} className="text-sm text-muted">
+      <Link href={`/trades/${trade.id}`} className="text-base text-muted">
         ← {trade.asset}
       </Link>
       <h1 className="font-display mt-3 mb-5 text-4xl">{copy.trade.edit}</h1>

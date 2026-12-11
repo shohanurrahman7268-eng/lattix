@@ -250,11 +250,25 @@ function SwapScreen() {
     router.push(`/trades/new?${search.toString()}`);
   }
 
+  const expected = quote ? formatUnits(BigInt(quote.amountOut), buy.decimals, 6) : "0.0";
+
+  function flipTokens() {
+    setSell(buy);
+    setBuy(sell);
+    setQuote(null);
+  }
+
   return (
-    <div className="mx-auto max-w-3xl space-y-5">
-      <div>
-        <h1 className="font-display text-4xl">{copy.swap.title}</h1>
-        <p className="mt-2 leading-7 text-muted">{copy.swap.notice}</p>
+    <div className="mx-auto max-w-xl space-y-4">
+      <div className="flex items-center justify-between gap-3">
+        <h1 className="text-3xl font-bold">{copy.swap.title}</h1>
+        <select className="pill-select" aria-label={copy.swap.chain} value={chain.key} onChange={(event) => setChainKey(event.target.value)}>
+          {EVM_CHAINS.map((item) => (
+            <option key={item.key} value={item.key}>
+              {item.name}
+            </option>
+          ))}
+        </select>
       </div>
       <WalletBar
         wallets={wallets}
@@ -269,74 +283,72 @@ function SwapScreen() {
           setChainId(null);
         }}
       />
-      <section className="card grid gap-4">
-        <label className="field">
-          <span>{copy.swap.chain}</span>
-          <select value={chain.key} onChange={(event) => setChainKey(event.target.value)}>
-            {EVM_CHAINS.map((item) => (
-              <option key={item.key} value={item.key}>
-                {item.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <TokenField label={copy.swap.sell} token={sell} tokens={tokens} balance={balanceOf(balances, sell)} onChange={setSell} />
-        <TokenField label={copy.swap.buy} token={buy} tokens={tokens} balance={balanceOf(balances, buy)} onChange={setBuy} />
-        <div className="flex flex-wrap gap-2">
-          <input
-            className="min-w-0 flex-1 rounded-xl border border-line bg-ink px-3 py-2"
-            placeholder={copy.swap.custom}
-            value={custom}
-            onChange={(event) => setCustom(event.target.value)}
-          />
+      <section className="swap-card space-y-0">
+        <div className="swap-leg">
+          <div className="flex items-center justify-between gap-3 text-base text-muted">
+            <span>{copy.swap.sell}</span>
+            <span>{balanceLabel(balanceOf(balances, sell), sell)}</span>
+          </div>
+          <div className="swap-row mt-2 flex items-center justify-between gap-3">
+            <input className="amount-input" inputMode="decimal" value={amount} onChange={(event) => setAmount(event.target.value)} placeholder="0.0" aria-label={copy.swap.amount} />
+            <TokenPill token={sell} tokens={tokens} onChange={setSell} />
+          </div>
+        </div>
+        <button type="button" className="flip-btn" aria-label="Flip tokens" onClick={flipTokens}>
+          ↕
+        </button>
+        <div className="swap-leg">
+          <div className="flex items-center justify-between gap-3 text-base text-muted">
+            <span>{copy.swap.buy}</span>
+            <span>{balanceLabel(balanceOf(balances, buy), buy)}</span>
+          </div>
+          <div className="swap-row mt-2 flex items-center justify-between gap-3">
+            <p className="amount-readout">{quoting ? "…" : expected}</p>
+            <TokenPill token={buy} tokens={tokens} onChange={setBuy} />
+          </div>
+        </div>
+        <div className="mt-4 flex flex-wrap items-center gap-2">
+          <span className="text-base text-muted">{copy.swap.slippage}</span>
+          {["0.5", "1", "custom"].map((value) => (
+            <button key={value} type="button" className={`btn ${slippage === value ? "btn-primary" : "btn-ghost"}`} onClick={() => setSlippage(value)}>
+              {value === "custom" ? copy.swap.customSlippage : `${value}%`}
+            </button>
+          ))}
+          {slippage === "custom" ? (
+            <input className="pill-input w-24" value={customSlippage} onChange={(event) => setCustomSlippage(event.target.value)} placeholder="0.3" aria-label={copy.swap.customSlippage} />
+          ) : null}
+        </div>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <input className="pill-input min-w-0 flex-1" placeholder={copy.swap.custom} value={custom} onChange={(event) => setCustom(event.target.value)} />
           <button type="button" className="btn btn-ghost" onClick={() => void addCustom()}>
             {copy.swap.addToken}
           </button>
         </div>
-        <label className="field">
-          <span>{copy.swap.amount}</span>
-          <input inputMode="decimal" value={amount} onChange={(event) => setAmount(event.target.value)} placeholder="0.0" />
-        </label>
-        <div>
-          <p className="mb-2 text-sm text-muted">{copy.swap.slippage}</p>
-          <div className="flex flex-wrap gap-2">
-            {["0.5", "1", "custom"].map((value) => (
-              <button key={value} type="button" className={`btn ${slippage === value ? "btn-primary" : "btn-ghost"}`} onClick={() => setSlippage(value)}>
-                {value === "custom" ? copy.swap.customSlippage : `${value}%`}
-              </button>
-            ))}
-            {slippage === "custom" ? (
-              <input className="w-24 rounded-xl border border-line bg-ink px-3 py-2" value={customSlippage} onChange={(event) => setCustomSlippage(event.target.value)} placeholder="0.3" />
-            ) : null}
+        {quote ? (
+          <div className="mt-4 space-y-2 border-t border-line pt-4 text-base">
+            <Row label={copy.swap.minimum} value={`${formatUnits(BigInt(quote.minAmountOut), buy.decimals)} ${buy.symbol}`} />
+            <Row label={copy.swap.impact} value={impact == null ? "—" : `${impact.toFixed(2)}%`} warn={level !== "ok"} />
+            <Row label={copy.swap.route} value={quote.exchanges.join(" → ") || "—"} />
+            <Row label={copy.swap.gas} value={quote.gasUsd == null ? quote.gas : `~$${quote.gasUsd.toFixed(2)}`} />
+            <Row label={copy.swap.router} value={shortAddress(quote.router)} />
           </div>
-        </div>
+        ) : null}
+        {level !== "ok" ? <p className="alert mt-3">{level === "high" ? copy.swap.impactHigh : copy.swap.impactWarn}</p> : null}
+        {level === "high" ? (
+          <label className="mt-3 flex items-start gap-2 text-base">
+            <input type="checkbox" className="mt-1" checked={ackImpact} onChange={(event) => setAckImpact(event.target.checked)} />
+            {copy.swap.impactAck}
+          </label>
+        ) : null}
+        {quoting ? <p className="mt-3 text-base text-muted">{copy.swap.quoting}</p> : null}
+        {quoteError ? <p className="alert mt-3">{quoteError}</p> : null}
+        <button type="button" className="btn btn-primary btn-block mt-4" disabled={!account || !quote || phase === "approving" || phase === "swapping" || (level === "high" && !ackImpact)} onClick={() => void onSwap()}>
+          {phase === "approving" ? copy.swap.approving : phase === "swapping" ? copy.swap.swapping : copy.swap.swap}
+        </button>
       </section>
-      {quoting ? <p className="text-muted">{copy.swap.quoting}</p> : null}
-      {quoteError ? <p className="alert">{quoteError}</p> : null}
-      {quote ? (
-        <section className="card space-y-2 text-sm">
-          <h2 className="font-display text-2xl">{copy.swap.review}</h2>
-          <Row label={copy.swap.expected} value={`${formatUnits(BigInt(quote.amountOut), buy.decimals)} ${buy.symbol}`} />
-          <Row label={copy.swap.minimum} value={`${formatUnits(BigInt(quote.minAmountOut), buy.decimals)} ${buy.symbol}`} />
-          <Row label={copy.swap.impact} value={impact == null ? "—" : `${impact.toFixed(2)}%`} warn={level !== "ok"} />
-          {level !== "ok" ? <p className="alert">{level === "high" ? copy.swap.impactHigh : copy.swap.impactWarn}</p> : null}
-          {level === "high" ? (
-            <label className="flex items-start gap-2">
-              <input type="checkbox" checked={ackImpact} onChange={(event) => setAckImpact(event.target.checked)} />
-              {copy.swap.impactAck}
-            </label>
-          ) : null}
-          <Row label={copy.swap.route} value={quote.exchanges.join(" → ") || "—"} />
-          <Row label={copy.swap.gas} value={quote.gasUsd == null ? quote.gas : `~$${quote.gasUsd.toFixed(2)}`} />
-          <Row label={copy.swap.router} value={shortAddress(quote.router)} />
-        </section>
-      ) : null}
-      <button type="button" className="btn btn-primary" disabled={!account || !quote || phase === "approving" || phase === "swapping" || (level === "high" && !ackImpact)} onClick={() => void onSwap()}>
-        {phase === "approving" ? copy.swap.approving : phase === "swapping" ? copy.swap.swapping : copy.swap.swap}
-      </button>
       {statusText ? <p className={phase === "failed" ? "alert" : "ok-banner"}>{statusText}</p> : null}
       {txHash && walletChain ? (
-        <a className="text-mint" href={explorerTx(walletChain.id === chain.id ? chain : walletChain, txHash)} target="_blank" rel="noreferrer">
+        <a className="text-base font-semibold text-mint" href={explorerTx(walletChain.id === chain.id ? chain : walletChain, txHash)} target="_blank" rel="noreferrer">
           {copy.swap.explorer}
         </a>
       ) : null}
@@ -345,6 +357,7 @@ function SwapScreen() {
           {status === "unlocked" ? copy.swap.log : copy.swap.unlockFirst}
         </button>
       ) : null}
+      <p className="text-base leading-7 text-muted">{copy.swap.notice}</p>
     </div>
   );
 }
@@ -352,6 +365,11 @@ function SwapScreen() {
 function balanceOf(balances: Record<string, bigint>, token: EvmToken): bigint | undefined {
   if (token.native) return balances.native;
   return balances[token.address.toLowerCase()];
+}
+
+function balanceLabel(balance: bigint | undefined, token: EvmToken): string {
+  if (balance == null) return "";
+  return formatUnits(balance, token.decimals, 4);
 }
 
 function WalletBar({
@@ -376,7 +394,7 @@ function WalletBar({
   if (!account) {
     return (
       <section className="card flex flex-wrap items-center gap-2">
-        <p className="text-sm text-muted">{wallets.length ? copy.swap.pickWallet : copy.swap.noWallet}</p>
+        <p className="text-base text-muted">{wallets.length ? copy.swap.pickWallet : copy.swap.noWallet}</p>
         {wallets.map((wallet) => (
           <button key={wallet.uuid} type="button" className="btn btn-primary" onClick={() => onConnect(wallet)}>
             {wallet.name}
@@ -388,8 +406,8 @@ function WalletBar({
   return (
     <section className="card flex flex-wrap items-center justify-between gap-3">
       <div>
-        <p className="font-medium">{shortAddress(account)}</p>
-        <p className="text-sm text-muted">
+        <p className="text-lg font-bold">{shortAddress(account)}</p>
+        <p className="text-base text-muted">
           {chain?.name ?? copy.swap.unknownNetwork}
           {native != null && nativeSymbol ? ` · ${formatUnits(native, 18, 4)} ${nativeSymbol}` : ""}
         </p>
@@ -406,26 +424,22 @@ function WalletBar({
   );
 }
 
-function TokenField({
-  label,
+function TokenPill({
   token,
   tokens,
-  balance,
   onChange,
 }: {
-  label: string;
   token: EvmToken;
   tokens: EvmToken[];
-  balance?: bigint;
   onChange: (token: EvmToken) => void;
 }) {
   return (
-    <label className="field">
-      <span>
-        {label}
-        {balance != null ? <span className="ml-2 text-muted">{formatUnits(balance, token.decimals, 4)}</span> : null}
+    <label className="token-pill">
+      <span className="token-mark" aria-hidden>
+        {token.symbol.slice(0, 1)}
       </span>
       <select
+        aria-label={token.symbol}
         value={token.address}
         onChange={(event) => {
           const next = tokens.find((item) => item.address.toLowerCase() === event.target.value.toLowerCase());
@@ -434,13 +448,11 @@ function TokenField({
       >
         {tokens.map((item) => (
           <option key={item.address} value={item.address}>
-            {item.symbol} · {item.name}
+            {item.symbol}
           </option>
         ))}
         {!tokens.some((item) => item.address.toLowerCase() === token.address.toLowerCase()) ? (
-          <option value={token.address}>
-            {token.symbol} · {shortAddress(token.address)}
-          </option>
+          <option value={token.address}>{token.symbol}</option>
         ) : null}
       </select>
     </label>

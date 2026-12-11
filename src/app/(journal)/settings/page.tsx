@@ -34,7 +34,7 @@ export default function SettingsPage() {
     setUri(result.uri);
     setManual(result.secret);
     const QR = await import("qrcode");
-    setQr(await QR.toDataURL(result.uri, { margin: 1, width: 220, color: { dark: "#e7eef6", light: "#10151c" } }));
+    setQr(await QR.toDataURL(result.uri, { margin: 1, width: 220, color: { dark: "#f4f7fb", light: "#11161f" } }));
   }
 
   return (
@@ -62,8 +62,8 @@ export default function SettingsPage() {
                 {/* QR is a data URL generated in the browser from the otpauth URI. */}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={qr} alt="" width={220} height={220} className="rounded-xl" />
-                <p className="text-sm text-muted">{copy.settings.manual}</p>
-                <p className="mono break-all text-sm">{manual}</p>
+                <p className="text-base text-muted">{copy.settings.manual}</p>
+                <p className="mono break-all text-base">{manual}</p>
                 <p className="sr-only">{uri}</p>
                 <div className="field max-w-xs">
                   <label htmlFor="code">{copy.auth.code}</label>
@@ -212,7 +212,7 @@ export default function SettingsPage() {
             }}
           />
         </div>
-        {verifyText ? <p className="mt-3 text-sm">{verifyText}</p> : null}
+        {verifyText ? <p className="mt-3 text-base">{verifyText}</p> : null}
       </section>
 
       <section className="card">

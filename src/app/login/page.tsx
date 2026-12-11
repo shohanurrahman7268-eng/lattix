@@ -70,7 +70,7 @@ export default function LoginPage() {
             </>
           ) : (
             <>
-              <p className="text-sm text-muted">{copy.auth.totpHint}</p>
+              <p className="text-base text-muted">{copy.auth.totpHint}</p>
               <Field id="code" label={copy.auth.code} value={code} onChange={setCode} autoComplete="one-time-code" inputMode="numeric" />
             </>
           )}
@@ -78,7 +78,7 @@ export default function LoginPage() {
           <button className="btn btn-primary" disabled={busy} type="submit">
             {busy ? copy.auth.working : copy.auth.enter}
           </button>
-          <p className="text-sm text-muted">
+          <p className="text-base text-muted">
             <Link href="/recover">{copy.auth.forgot}</Link>
           </p>
         </form>

@@ -89,8 +89,8 @@ export default function MarketPage() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="font-display text-4xl">{copy.market.title}</h1>
-          <p className="mt-1 text-sm text-muted">
+          <h1 className="text-4xl font-bold">{copy.market.title}</h1>
+          <p className="mt-1 text-base text-muted">
             {copy.market.perPage}
             {total ? ` · ${total.toLocaleString()} ${copy.market.allCoins}` : ""}
           </p>
@@ -107,7 +107,7 @@ export default function MarketPage() {
       ) : null}
       {trending.length > 0 ? (
         <section>
-          <h2 className="mb-2 text-sm text-muted">{copy.market.trending}</h2>
+          <h2 className="mb-3 text-base font-semibold text-muted">{copy.market.trending}</h2>
           <div className="flex gap-2 overflow-x-auto pb-1">
             {trending.map((coin) => (
               <Link key={coin.id} href={`/market/${encodeURIComponent(coin.id)}`} className="btn btn-ghost shrink-0">
@@ -132,7 +132,7 @@ export default function MarketPage() {
                 <Link href={`/market/${encodeURIComponent(coin.id)}`} className="text-left no-underline">
                   <span className="font-medium uppercase">{coin.symbol}</span>
                   <span className="ml-2 text-muted">{coin.name}</span>
-                  <span className="mt-1 block text-xs text-muted">{coin.id}</span>
+                  <span className="mt-1 block text-base text-muted">{coin.id}</span>
                 </Link>
                 <Link className="btn btn-primary" href={`/trades/new?coin=${encodeURIComponent(coin.id)}&asset=${encodeURIComponent(coin.symbol.toUpperCase())}`}>
                   {copy.market.useTrade}
@@ -144,16 +144,16 @@ export default function MarketPage() {
       ) : (
         <>
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[720px] text-left text-sm">
+            <table className="w-full min-w-[760px] text-left text-base">
               <thead className="text-muted">
                 <tr>
-                  <th className="px-2 py-2 font-medium">{copy.trade.asset}</th>
-                  <th className="px-2 py-2 font-medium">{copy.market.price}</th>
-                  <th className="px-2 py-2 font-medium">{copy.market.change24}</th>
-                  <th className="px-2 py-2 font-medium">{copy.market.change7}</th>
-                  <th className="px-2 py-2 font-medium">{copy.market.cap}</th>
-                  <th className="px-2 py-2 font-medium">{copy.market.vol}</th>
-                  <th className="px-2 py-2 font-medium">7d</th>
+                  <th className="px-3 py-3 font-semibold">{copy.trade.asset}</th>
+                  <th className="px-3 py-3 font-semibold">{copy.market.price}</th>
+                  <th className="px-3 py-3 font-semibold">{copy.market.change24}</th>
+                  <th className="px-3 py-3 font-semibold">{copy.market.change7}</th>
+                  <th className="px-3 py-3 font-semibold">{copy.market.cap}</th>
+                  <th className="px-3 py-3 font-semibold">{copy.market.vol}</th>
+                  <th className="px-3 py-3 font-semibold">7d</th>
                 </tr>
               </thead>
               <tbody>
@@ -163,25 +163,25 @@ export default function MarketPage() {
                     className="cursor-pointer border-t border-line"
                     onClick={() => router.push(`/market/${encodeURIComponent(coin.id)}`)}
                   >
-                    <td className="px-2 py-3">
-                      <Link href={`/market/${encodeURIComponent(coin.id)}`} className="flex items-center gap-2 no-underline">
+                    <td className="px-3 py-4">
+                      <Link href={`/market/${encodeURIComponent(coin.id)}`} className="flex items-center gap-3 no-underline">
                         {coin.image ? (
                           // Coin icons are served by CoinGecko's image host, allowed in CSP.
                           // eslint-disable-next-line @next/next/no-img-element
-                          <img src={coin.image} alt="" width={22} height={22} className="h-5 w-5 rounded-full" />
+                          <img src={coin.image} alt="" width={32} height={32} className="h-8 w-8 rounded-full" />
                         ) : null}
                         <div>
-                          <div className="font-medium uppercase">{coin.symbol}</div>
-                          <div className="text-xs text-muted">{coin.name}</div>
+                          <div className="text-lg font-bold uppercase">{coin.symbol}</div>
+                          <div className="text-[15px] text-muted">{coin.name}</div>
                         </div>
                       </Link>
                     </td>
-                    <td className="px-2 py-3">${formatPrice(coin.price)}</td>
-                    <td className={`px-2 py-3 ${pnlClass(coin.change24h)}`}>{coin.change24h == null ? "—" : formatSignedPct(coin.change24h)}</td>
-                    <td className={`px-2 py-3 ${pnlClass(coin.change7d)}`}>{coin.change7d == null ? "—" : formatSignedPct(coin.change7d)}</td>
-                    <td className="px-2 py-3">{coin.marketCap == null ? "—" : formatCompactUsd(coin.marketCap)}</td>
-                    <td className="px-2 py-3">{coin.volume == null ? "—" : formatCompactUsd(coin.volume)}</td>
-                    <td className="px-2 py-3">
+                    <td className="px-3 py-4 text-lg font-semibold">${formatPrice(coin.price)}</td>
+                    <td className={`px-3 py-4 font-semibold ${pnlClass(coin.change24h)}`}>{coin.change24h == null ? "—" : formatSignedPct(coin.change24h)}</td>
+                    <td className={`px-3 py-4 font-semibold ${pnlClass(coin.change7d)}`}>{coin.change7d == null ? "—" : formatSignedPct(coin.change7d)}</td>
+                    <td className="px-3 py-4">{coin.marketCap == null ? "—" : formatCompactUsd(coin.marketCap)}</td>
+                    <td className="px-3 py-4">{coin.volume == null ? "—" : formatCompactUsd(coin.volume)}</td>
+                    <td className="px-3 py-4">
                       <Link href={`/market/${encodeURIComponent(coin.id)}`} className="inline-flex no-underline" aria-label={`${coin.name} chart`}>
                         <Sparkline values={coin.sparkline} positive={(coin.change7d ?? 0) >= 0} />
                       </Link>
@@ -195,7 +195,7 @@ export default function MarketPage() {
             <button type="button" className="btn btn-ghost" disabled={page <= 1 || loading} onClick={() => void loadPage(Math.max(1, page - 1), "replace")}>
               {copy.market.prev}
             </button>
-            <span className="text-sm text-muted">
+            <span className="text-base text-muted">
               {copy.market.page} {page}
             </span>
             <button type="button" className="btn btn-ghost" disabled={!hasMore || loading} onClick={() => void loadPage(page + 1, "replace")}>
@@ -214,7 +214,7 @@ export default function MarketPage() {
                 {copy.market.go}
               </button>
             </form>
-            {loading ? <span className="text-sm text-muted">{copy.market.loading}</span> : null}
+            {loading ? <span className="text-base text-muted">{copy.market.loading}</span> : null}
           </div>
         </>
       )}
@@ -225,9 +225,9 @@ export default function MarketPage() {
 function Stat({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
     <article className="card">
-      <p className="text-sm text-muted">{label}</p>
-      <p className="stat-value mt-2 text-2xl">{value}</p>
-      {hint ? <p className={`mt-1 text-sm ${pnlClassSafe(hint)}`}>{hint}</p> : null}
+      <p className="text-base text-muted">{label}</p>
+      <p className="stat-value mt-2">{value}</p>
+      {hint ? <p className={`mt-1 text-base font-semibold ${pnlClassSafe(hint)}`}>{hint}</p> : null}
     </article>
   );
 }

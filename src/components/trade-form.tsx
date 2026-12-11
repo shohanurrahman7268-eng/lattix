@@ -152,7 +152,7 @@ export function TradeForm({ initial }: { initial?: Partial<Trade> }) {
             }}
             required
           />
-          {assetClass === "crypto" ? <p className="text-sm text-muted">{copy.trade.coinHint}</p> : null}
+          {assetClass === "crypto" ? <p className="text-base text-muted">{copy.trade.coinHint}</p> : null}
           {matches.length > 0 ? (
             <ul className="absolute z-20 mt-1 max-h-56 w-full overflow-auto rounded-xl border border-line bg-panel shadow-lg">
               {matches.map((coin) => (
@@ -253,7 +253,7 @@ export function TradeForm({ initial }: { initial?: Partial<Trade> }) {
               }
             }}
           />
-          <p className="text-sm text-muted">{copy.trade.shotHint}</p>
+          <p className="text-base text-muted">{copy.trade.shotHint}</p>
           {screenshot ? (
             <>
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -272,7 +272,7 @@ export function TradeForm({ initial }: { initial?: Partial<Trade> }) {
         </div>
       </div>
       <aside className="card h-fit">
-        <p className="text-sm text-muted">{copy.trade.preview}</p>
+        <p className="text-base text-muted">{copy.trade.preview}</p>
         {preview?.status === "closed" && preview.pnl != null ? (
           <>
             <p className={`stat-value mt-2 ${pnlClass(preview.pnl)}`}>{formatSignedMoney(preview.pnl)}</p>
@@ -283,7 +283,7 @@ export function TradeForm({ initial }: { initial?: Partial<Trade> }) {
         ) : (
           <p className="mt-3 text-muted">{copy.dashboard.open}</p>
         )}
-        <p className="mt-4 text-sm leading-6 text-muted">{copy.dashboard.formula}</p>
+        <p className="mt-4 text-base leading-6 text-muted">{copy.dashboard.formula}</p>
       </aside>
     </form>
   );

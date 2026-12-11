@@ -42,7 +42,7 @@ export function PriceChart({ points }: { points: ChartPoint[] }) {
 
   return (
     <div className="w-full">
-      <p id={labelId} className="mb-2 text-sm text-muted">
+      <p id={labelId} className="mb-3 text-base text-muted">
         {new Date(activePoint.t).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}
         <span className="ml-3 font-medium text-text">${formatPrice(activePoint.p)}</span>
       </p>
@@ -54,8 +54,8 @@ export function PriceChart({ points }: { points: ChartPoint[] }) {
         onPointerMove={(event) => pick(event.clientX, event.currentTarget.getBoundingClientRect())}
         onPointerLeave={() => setHover(null)}
       >
-        <polygon points={area} fill={up ? "rgba(61,220,151,0.16)" : "rgba(255,141,141,0.14)"} />
-        <polyline points={line} fill="none" stroke={up ? "#3ddc97" : "#ff8d8d"} strokeWidth="2.4" />
+        <polygon points={area} fill={up ? "rgba(0,200,150,0.16)" : "rgba(255,77,106,0.14)"} />
+        <polyline points={line} fill="none" stroke={up ? "#00c896" : "#ff4d6a"} strokeWidth="2.6" />
         <line
           x1={activeCoord.x}
           x2={activeCoord.x}
@@ -64,11 +64,11 @@ export function PriceChart({ points }: { points: ChartPoint[] }) {
           stroke="#93a3b8"
           strokeDasharray="3 4"
         />
-        <circle cx={activeCoord.x} cy={activeCoord.y} r="4.5" fill={up ? "#3ddc97" : "#ff8d8d"} />
-        <text x={pad.left} y={height - 6} fill="#93a3b8" fontSize="12">
+        <circle cx={activeCoord.x} cy={activeCoord.y} r="4.5" fill={up ? "#00c896" : "#ff4d6a"} />
+        <text x={pad.left} y={height - 6} fill="#a7b4c7" fontSize="18">
           ${formatPrice(min)}
         </text>
-        <text x={width - pad.right} y={16} fill="#93a3b8" fontSize="12" textAnchor="end">
+        <text x={width - pad.right} y={22} fill="#a7b4c7" fontSize="18" textAnchor="end">
           ${formatPrice(max)}
         </text>
       </svg>
