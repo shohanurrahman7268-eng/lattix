@@ -1,11 +1,12 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useMemo, useState } from "react";
+import { TestnetSwap } from "@/components/testnet-swap";
+import { balanceLabel, balanceOf, Row, TokenPill, WalletBar, type ConnectedWallet } from "@/components/swap-ui";
 import { useSession } from "@/lib/client/session";
 import { encodeApprove, isAddress } from "@/lib/evm/abi";
-import { EVM_CHAINS, explorerTx, type EvmChain } from "@/lib/evm/chains";
+import { chainById, EVM_CHAINS, explorerTx } from "@/lib/evm/chains";
 import { findToken, isNativeToken, tokensFor, type EvmToken } from "@/lib/evm/tokens";
 import {
   connectWallet,
@@ -28,22 +29,104 @@ import { formatUnits, impactLevel, parseUnits, shortAddress } from "@/lib/swap/m
 export default function TradePage() {
   return (
     <Suspense fallback={null}>
-      <SwapScreen />
+      <TradeScreen />
     </Suspense>
   );
 }
 
-function SwapScreen() {
+function TradeScreen() {
   const { copy } = useI18n();
   const params = useSearchParams();
-  const router = useRouter();
-  const { status } = useSession();
   useTitle(copy.swap.title);
+  const requested = params.get("mode");
+  const [mode, setMode] = useState<"mainnet" | "testnet">(requested === "testnet" ? "testnet" : "mainnet");
   const [wallets, setWallets] = useState<DiscoveredWallet[]>([]);
   const [provider, setProvider] = useState<Eip1193Provider | null>(null);
   const [account, setAccount] = useState<string | null>(null);
   const [chainId, setChainId] = useState<number | null>(null);
-  const [chainKey, setChainKey] = useState(params.get("chain") || "ethereum");
+
+  useEffect(() => {
+    if (requested === "testnet" || requested === "mainnet") {
+      setMode(requested);
+      sessionStorage.setItem("lattix-network-mode", requested);
+      return;
+    }
+    if (sessionStorage.getItem("lattix-network-mode") === "testnet") setMode("testnet");
+  }, [requested]);
+
+  useEffect(() => {
+    void discoverWallets().then(setWallets);
+  }, []);
+
+  useEffect(() => {
+    if (!provider) return;
+    const onAccounts = (...args: unknown[]) => {
+      const accounts = args[0] as string[];
+      setAccount(accounts?.[0] ?? null);
+    };
+    const onChain = (...args: unknown[]) => setChainId(Number.parseInt(String(args[0]), 16));
+    provider.on?.("accountsChanged", onAccounts);
+    provider.on?.("chainChanged", onChain);
+    return () => {
+      provider.removeListener?.("accountsChanged", onAccounts);
+      provider.removeListener?.("chainChanged", onChain);
+    };
+  }, [provider]);
+
+  async function onConnect(wallet: DiscoveredWallet) {
+    const address = await connectWallet(wallet.provider);
+    setProvider(wallet.provider);
+    setAccount(address);
+    setChainId(await readChainId(wallet.provider));
+  }
+
+  function selectMode(next: "mainnet" | "testnet") {
+    setMode(next);
+    sessionStorage.setItem("lattix-network-mode", next);
+  }
+
+  const wallet: ConnectedWallet = {
+    wallets,
+    provider,
+    account,
+    chainId,
+    onConnect,
+    onDisconnect: () => {
+      setProvider(null);
+      setAccount(null);
+      setChainId(null);
+    },
+    onChainId: setChainId,
+  };
+
+  return (
+    <div className="mx-auto max-w-xl space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <h1 className="text-3xl font-bold">{copy.swap.title}</h1>
+          {mode === "testnet" ? <span className="testnet-badge">{copy.swap.testnet}</span> : null}
+        </div>
+        <div className="mode-switch" role="group" aria-label={copy.swap.mode}>
+          <button type="button" className={`btn ${mode === "mainnet" ? "btn-primary" : "btn-ghost"}`} aria-pressed={mode === "mainnet"} onClick={() => selectMode("mainnet")}>
+            {copy.swap.mainnet}
+          </button>
+          <button type="button" className={`btn ${mode === "testnet" ? "mode-testnet" : "btn-ghost"}`} aria-pressed={mode === "testnet"} data-active={mode === "testnet"} onClick={() => selectMode("testnet")}>
+            {copy.swap.testnet}
+          </button>
+        </div>
+      </div>
+      {mode === "mainnet" ? <MainnetSwap wallet={wallet} /> : <TestnetSwap wallet={wallet} />}
+    </div>
+  );
+}
+
+function MainnetSwap({ wallet }: { wallet: ConnectedWallet }) {
+  const { copy } = useI18n();
+  const params = useSearchParams();
+  const router = useRouter();
+  const { status } = useSession();
+  const requestedChain = params.get("chain");
+  const [chainKey, setChainKey] = useState(requestedChain && EVM_CHAINS.some((item) => item.key === requestedChain) ? requestedChain : "ethereum");
   const chain = EVM_CHAINS.find((item) => item.key === chainKey) ?? EVM_CHAINS[0]!;
   const tokens = tokensFor(chain.key);
   const [sell, setSell] = useState<EvmToken>(tokens[0]!);
@@ -62,10 +145,6 @@ function SwapScreen() {
   const [ackImpact, setAckImpact] = useState(false);
 
   useEffect(() => {
-    void discoverWallets().then(setWallets);
-  }, []);
-
-  useEffect(() => {
     const list = tokensFor(chain.key);
     const wantedBuy = params.get("buy");
     const nextSell = list[0]!;
@@ -76,30 +155,15 @@ function SwapScreen() {
   }, [chain, params]);
 
   useEffect(() => {
-    if (!provider) return;
-    const onAccounts = (...args: unknown[]) => {
-      const accounts = args[0] as string[];
-      setAccount(accounts?.[0] ?? null);
-    };
-    const onChain = (...args: unknown[]) => setChainId(Number.parseInt(String(args[0]), 16));
-    provider.on?.("accountsChanged", onAccounts);
-    provider.on?.("chainChanged", onChain);
-    return () => {
-      provider.removeListener?.("accountsChanged", onAccounts);
-      provider.removeListener?.("chainChanged", onChain);
-    };
-  }, [provider]);
-
-  useEffect(() => {
-    if (!provider || !account) return;
+    if (!wallet.provider || !wallet.account) return;
     let cancel = false;
     const load = async () => {
       const next: Record<string, bigint> = {};
-      next.native = await nativeBalance(provider, account);
+      next.native = await nativeBalance(wallet.provider!, wallet.account!);
       for (const token of [sell, buy]) {
         if (token.native) continue;
         try {
-          next[token.address.toLowerCase()] = await tokenBalance(provider, token.address, account);
+          next[token.address.toLowerCase()] = await tokenBalance(wallet.provider!, token.address, wallet.account!);
         } catch {
           next[token.address.toLowerCase()] = 0n;
         }
@@ -110,7 +174,7 @@ function SwapScreen() {
     return () => {
       cancel = true;
     };
-  }, [account, buy, provider, sell]);
+  }, [sell, buy, wallet.account, wallet.provider]);
 
   const slippageBps = useMemo(() => {
     const raw = slippage === "custom" ? Number(customSlippage) : Number(slippage);
@@ -121,7 +185,7 @@ function SwapScreen() {
   const amountIn = parseUnits(amount, sell.decimals);
   const impact = quote?.priceImpactPct ?? null;
   const level = impactLevel(impact);
-  const walletChain = chainId == null ? undefined : EVM_CHAINS.find((item) => item.id === chainId);
+  const walletChain = wallet.chainId == null ? undefined : chainById(wallet.chainId);
 
   useEffect(() => {
     if (!amountIn || amountIn === 0n || !slippageBps || sell.address.toLowerCase() === buy.address.toLowerCase()) {
@@ -157,27 +221,22 @@ function SwapScreen() {
     return () => window.clearTimeout(timer);
   }, [amountIn, buy.address, chain.key, copy.swap.quoteFailed, sell.address, slippageBps]);
 
-  async function chooseWallet(wallet: DiscoveredWallet) {
-    const address = await connectWallet(wallet.provider);
-    setProvider(wallet.provider);
-    setAccount(address);
-    setChainId(await readChainId(wallet.provider));
-  }
-
   async function addCustom() {
-    if (!provider || !isAddress(custom)) {
+    if (!wallet.provider || !isAddress(custom)) {
       setStatusText(copy.swap.badAddress);
       return;
     }
     const known = findToken(chain, custom);
-    const meta = known ?? { address: custom, ...(await readTokenMeta(provider, custom)), name: "Custom token" };
+    const meta = known ?? { address: custom, ...(await readTokenMeta(wallet.provider, custom)), name: "Custom token" };
     setBuy({ ...meta, address: custom });
     setCustom("");
   }
 
   async function onSwap() {
-    if (!provider || !account || !quote || !amountIn || !slippageBps) return;
+    if (!wallet.provider || !wallet.account || !quote || !amountIn || !slippageBps) return;
     if (level === "high" && !ackImpact) return;
+    const provider = wallet.provider;
+    const account = wallet.account;
     setPhase("idle");
     setTxHash("");
     setStatusText("");
@@ -185,7 +244,7 @@ function SwapScreen() {
       if (!walletChain || walletChain.id !== chain.id) {
         setStatusText(copy.swap.switching);
         await switchChain(provider, chain);
-        setChainId(chain.id);
+        wallet.onChainId(chain.id);
       }
       const built = await fetch("/api/swap/build", {
         method: "POST",
@@ -259,9 +318,8 @@ function SwapScreen() {
   }
 
   return (
-    <div className="mx-auto max-w-xl space-y-4">
-      <div className="flex items-center justify-between gap-3">
-        <h1 className="text-3xl font-bold">{copy.swap.title}</h1>
+    <>
+      <div className="flex justify-end">
         <select className="pill-select" aria-label={copy.swap.chain} value={chain.key} onChange={(event) => setChainKey(event.target.value)}>
           {EVM_CHAINS.map((item) => (
             <option key={item.key} value={item.key}>
@@ -271,17 +329,13 @@ function SwapScreen() {
         </select>
       </div>
       <WalletBar
-        wallets={wallets}
-        account={account}
-        chainId={chainId}
+        wallets={wallet.wallets}
+        account={wallet.account}
+        chainId={wallet.chainId}
         native={balances.native}
         nativeSymbol={walletChain?.nativeSymbol}
-        onConnect={(wallet) => void chooseWallet(wallet).catch((error: unknown) => setStatusText(error instanceof Error ? error.message : copy.swap.failed))}
-        onDisconnect={() => {
-          setProvider(null);
-          setAccount(null);
-          setChainId(null);
-        }}
+        onConnect={(item) => void wallet.onConnect(item).catch((error: unknown) => setStatusText(error instanceof Error ? error.message : copy.swap.failed))}
+        onDisconnect={wallet.onDisconnect}
       />
       <section className="swap-card space-y-0">
         <div className="swap-leg">
@@ -342,7 +396,7 @@ function SwapScreen() {
         ) : null}
         {quoting ? <p className="mt-3 text-base text-muted">{copy.swap.quoting}</p> : null}
         {quoteError ? <p className="alert mt-3">{quoteError}</p> : null}
-        <button type="button" className="btn btn-primary btn-block mt-4" disabled={!account || !quote || phase === "approving" || phase === "swapping" || (level === "high" && !ackImpact)} onClick={() => void onSwap()}>
+        <button type="button" className="btn btn-primary btn-block mt-4" disabled={!wallet.account || !quote || phase === "approving" || phase === "swapping" || (level === "high" && !ackImpact)} onClick={() => void onSwap()}>
           {phase === "approving" ? copy.swap.approving : phase === "swapping" ? copy.swap.swapping : copy.swap.swap}
         </button>
       </section>
@@ -358,112 +412,6 @@ function SwapScreen() {
         </button>
       ) : null}
       <p className="text-base leading-7 text-muted">{copy.swap.notice}</p>
-    </div>
-  );
-}
-
-function balanceOf(balances: Record<string, bigint>, token: EvmToken): bigint | undefined {
-  if (token.native) return balances.native;
-  return balances[token.address.toLowerCase()];
-}
-
-function balanceLabel(balance: bigint | undefined, token: EvmToken): string {
-  if (balance == null) return "";
-  return formatUnits(balance, token.decimals, 4);
-}
-
-function WalletBar({
-  wallets,
-  account,
-  chainId,
-  native,
-  nativeSymbol,
-  onConnect,
-  onDisconnect,
-}: {
-  wallets: DiscoveredWallet[];
-  account: string | null;
-  chainId: number | null;
-  native?: bigint;
-  nativeSymbol?: string;
-  onConnect: (wallet: DiscoveredWallet) => void;
-  onDisconnect: () => void;
-}) {
-  const { copy } = useI18n();
-  const chain = chainId == null ? undefined : EVM_CHAINS.find((item) => item.id === chainId);
-  if (!account) {
-    return (
-      <section className="card flex flex-wrap items-center gap-2">
-        <p className="text-base text-muted">{wallets.length ? copy.swap.pickWallet : copy.swap.noWallet}</p>
-        {wallets.map((wallet) => (
-          <button key={wallet.uuid} type="button" className="btn btn-primary" onClick={() => onConnect(wallet)}>
-            {wallet.name}
-          </button>
-        ))}
-      </section>
-    );
-  }
-  return (
-    <section className="card flex flex-wrap items-center justify-between gap-3">
-      <div>
-        <p className="text-lg font-bold">{shortAddress(account)}</p>
-        <p className="text-base text-muted">
-          {chain?.name ?? copy.swap.unknownNetwork}
-          {native != null && nativeSymbol ? ` · ${formatUnits(native, 18, 4)} ${nativeSymbol}` : ""}
-        </p>
-      </div>
-      <div className="flex gap-2">
-        <button type="button" className="btn btn-ghost" onClick={() => void navigator.clipboard.writeText(account)}>
-          {copy.swap.copy}
-        </button>
-        <button type="button" className="btn btn-ghost" onClick={onDisconnect}>
-          {copy.swap.disconnect}
-        </button>
-      </div>
-    </section>
-  );
-}
-
-function TokenPill({
-  token,
-  tokens,
-  onChange,
-}: {
-  token: EvmToken;
-  tokens: EvmToken[];
-  onChange: (token: EvmToken) => void;
-}) {
-  return (
-    <label className="token-pill">
-      <span className="token-mark" aria-hidden>
-        {token.symbol.slice(0, 1)}
-      </span>
-      <select
-        aria-label={token.symbol}
-        value={token.address}
-        onChange={(event) => {
-          const next = tokens.find((item) => item.address.toLowerCase() === event.target.value.toLowerCase());
-          if (next) onChange(next);
-        }}
-      >
-        {tokens.map((item) => (
-          <option key={item.address} value={item.address}>
-            {item.symbol}
-          </option>
-        ))}
-        {!tokens.some((item) => item.address.toLowerCase() === token.address.toLowerCase()) ? (
-          <option value={token.address}>{token.symbol}</option>
-        ) : null}
-      </select>
-    </label>
-  );
-}
-
-function Row({ label, value, warn }: { label: string; value: string; warn?: boolean }) {
-  return (
-    <p className="flex justify-between gap-4">
-      <span className="text-muted">{label}</span>
-      <span className={warn ? "text-danger" : ""}>{value}</span>
-    </p>
+    </>
   );
 }

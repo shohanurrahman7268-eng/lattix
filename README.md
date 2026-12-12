@@ -19,6 +19,7 @@ The interface is English.
 - Coin search while adding a crypto trade, and “use current price” to fill entry or exit.
 - Live unrealized P&L for open crypto trades, kept separate from realized totals.
 - Non-custodial mainnet swaps from your own MetaMask (or another injected EVM wallet) through the public KyberSwap aggregator. Lattix never holds funds or keys. The wallet signs with secp256k1, which is separate from the post-quantum journal vault.
+- Testnet mode on the Trade page for Ethereum Sepolia, Base Sepolia, and Arbitrum Sepolia. ETH and WETH wrap 1:1 on the canonical WETH9 contract. Other pairs quote and swap through Uniswap V3 on that testnet when a pool returns a real amount. Confirmed fills can be saved into the encrypted journal and are tagged Testnet.
 - Market page over the full CoinGecko list: 250 coins per page, global stats, trending coins, sparklines, and search across every listed coin. Click any coin for an interactive price chart (24h, 7d, 30d, 90d, 1y).
 
 ## Tech stack
@@ -97,6 +98,24 @@ Quotes, pages, and prices are cached for about 60 seconds. The full coin list is
 ![Live unrealized P&L for open crypto trades](docs/screenshots/open-pnl.png)
 
 ![The same live mark on the trade list](docs/screenshots/trades-live.png)
+
+## Testnet mode
+
+The Trade page has a Mainnet / Testnet switch. Mainnet is the KyberSwap flow and is unchanged.
+
+Testnet mode shows a banner for the whole time it is on, so a testnet fill is not mistaken for a mainnet trade. The networks are:
+
+| Network | Chain id | Explorer | ETH faucet |
+| --- | --- | --- | --- |
+| Ethereum Sepolia | 11155111 | [sepolia.etherscan.io](https://sepolia.etherscan.io) | [Google Cloud faucet](https://cloud.google.com/application/web3/faucet/ethereum/sepolia) |
+| Base Sepolia | 84532 | [sepolia.basescan.org](https://sepolia.basescan.org) | [Coinbase faucet](https://portal.cdp.coinbase.com/products/faucet) |
+| Arbitrum Sepolia | 421614 | [sepolia.arbiscan.io](https://sepolia.arbiscan.io) | [Alchemy faucet](https://www.alchemy.com/faucets/arbitrum-sepolia) |
+
+Circle's [USDC faucet](https://faucet.circle.com/) covers testnet USDC on these three networks.
+
+ETH to WETH calls `deposit` or `withdraw` on the canonical WETH9 contract for that chain. Other pairs, including ETH/USDC, are quoted with Uniswap V3 QuoterV2 across the 0.01%, 0.05%, 0.3%, and 1% fee tiers. The best non-zero amount is the quote. If every tier reverts, the page says so and does not invent a route. The browser asks `/api/testnet/rpc` to read the public RPC, because the content security policy only allows connections to this site. The wallet still signs the SwapRouter02 transaction. The journal button appears only after a mined success (`status` 1) and writes a normal encrypted trade with strategy `Testnet`. The trade list can filter on that tag.
+
+A testnet transaction hash is whatever the wallet returns. Lattix does not fabricate one.
 
 ## P&L
 
