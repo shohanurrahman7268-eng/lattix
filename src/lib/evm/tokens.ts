@@ -1,4 +1,5 @@
 import { NATIVE_TOKEN, type EvmChain } from "@/lib/evm/chains";
+import { TESTNET_DEX } from "@/lib/testnet/contracts";
 
 export interface EvmToken {
   address: string;
@@ -56,8 +57,18 @@ export const POPULAR_TOKENS: Record<string, EvmToken[]> = {
   ],
 };
 
+function testnetTokens(chainKey: string): EvmToken[] {
+  const dex = TESTNET_DEX[chainKey];
+  if (!dex) return [];
+  return [
+    { address: NATIVE_TOKEN, symbol: "ETH", name: "Ether", decimals: 18, native: true },
+    WETH(dex.weth),
+    USDC(dex.usdc),
+  ];
+}
+
 export function tokensFor(chainKey: string): EvmToken[] {
-  return POPULAR_TOKENS[chainKey] ?? [];
+  return POPULAR_TOKENS[chainKey] ?? testnetTokens(chainKey);
 }
 
 export function findToken(chain: EvmChain, addressOrSymbol: string): EvmToken | undefined {

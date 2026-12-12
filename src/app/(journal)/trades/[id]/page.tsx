@@ -9,6 +9,7 @@ import { formatPrice, formatR, formatSignedMoney, formatSignedPct, formatWhen, p
 import { useI18n, useTitle } from "@/lib/i18n";
 import { coinIdForTrade } from "@/lib/market/resolve";
 import { tradeMath, unrealizedPnl } from "@/lib/trades/pnl";
+import { isTestnetTrade } from "@/lib/testnet/journal";
 
 export default function TradeDetailPage() {
   const params = useParams<{ id: string }>();
@@ -37,7 +38,10 @@ export default function TradeDetailPage() {
       </Link>
       <div className="mt-3 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="font-display text-4xl">{trade.asset}</h1>
+          <h1 className="flex flex-wrap items-center gap-3 font-display text-4xl">
+            {trade.asset}
+            {isTestnetTrade(trade) ? <span className="testnet-badge">{copy.trade.testnet}</span> : null}
+          </h1>
           <p className="mt-1 text-muted">
             {trade.side === "long" ? copy.trade.long : copy.trade.short} · {trade.market} · {trade.assetClass}
           </p>
