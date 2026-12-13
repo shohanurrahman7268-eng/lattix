@@ -206,6 +206,63 @@ body {
   padding: 1.15rem;
 }
 
+.swap-card[data-testnet="true"] {
+  border-color: #8a6a1d;
+  box-shadow: inset 0 0 0 1px rgba(245, 196, 81, 0.18);
+}
+
+.mode-switch {
+  display: inline-flex;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border-radius: 999px;
+  background: #11161f;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.mode-switch .btn {
+  min-height: 2.75rem;
+  padding-inline: 1.1rem;
+}
+
+.mode-testnet {
+  background: #f5c451;
+  color: #2a2108;
+  border-color: #f5c451;
+}
+
+.mode-testnet:hover {
+  background: #ffd36a;
+}
+
+.testnet-banner {
+  border-radius: 16px;
+  padding: 1rem 1.05rem;
+  background: #2a210c;
+  color: #ffe7a3;
+  border: 1px solid #8a6a1d;
+  font-size: 1rem;
+  line-height: 1.55;
+}
+
+.testnet-banner a {
+  color: #ffe7a3;
+}
+
+.testnet-badge {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  padding: 0.2rem 0.7rem;
+  background: #3a2d10;
+  color: #ffe7a3;
+  border: 1px solid #8a6a1d;
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
 .swap-leg {
   background: #181f2c;
   border: 1px solid rgba(255, 255, 255, 0.06);

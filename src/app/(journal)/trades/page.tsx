@@ -8,12 +8,13 @@ import { formatR, formatSignedMoney, formatWhen, pnlClass } from "@/lib/format";
 import { useI18n, useTitle } from "@/lib/i18n";
 import { coinIdForTrade } from "@/lib/market/resolve";
 import { tradeMath, unrealizedPnl } from "@/lib/trades/pnl";
+import { isTestnetTrade } from "@/lib/testnet/journal";
 
 export default function TradesPage() {
   const { copy } = useI18n();
   const { trades, loading } = useJournal();
   useTitle(copy.nav.trades);
-  const [filter, setFilter] = useState<"all" | "open" | "closed">("all");
+  const [filter, setFilter] = useState<"all" | "open" | "closed" | "testnet">("all");
   const [query, setQuery] = useState("");
   const { prices } = useCoinPrices(
     trades.filter((trade) => tradeMath(trade).status === "open").map((trade) => coinIdForTrade(trade) ?? "").filter(Boolean),
@@ -21,7 +22,8 @@ export default function TradesPage() {
   const visible = useMemo(() => {
     return trades.filter((trade) => {
       const math = tradeMath(trade);
-      if (filter !== "all" && math.status !== filter) return false;
+      if (filter === "testnet" && !isTestnetTrade(trade)) return false;
+      if ((filter === "open" || filter === "closed") && math.status !== filter) return false;
       const haystack = `${trade.asset} ${trade.strategy}`.toLowerCase();
       return haystack.includes(query.trim().toLowerCase());
     });
@@ -36,9 +38,9 @@ export default function TradesPage() {
         </Link>
       </div>
       <div className="mb-4 flex flex-wrap gap-2">
-        {(["all", "open", "closed"] as const).map((item) => (
+        {(["all", "open", "closed", "testnet"] as const).map((item) => (
           <button key={item} type="button" className={`btn ${filter === item ? "btn-primary" : "btn-ghost"}`} onClick={() => setFilter(item)}>
-            {item === "all" ? copy.trade.all : item === "open" ? copy.dashboard.open : copy.dashboard.closed}
+            {item === "all" ? copy.trade.all : item === "open" ? copy.dashboard.open : item === "closed" ? copy.dashboard.closed : copy.trade.testnet}
           </button>
         ))}
         <input
@@ -59,7 +61,10 @@ export default function TradesPage() {
             <li key={trade.id}>
               <Link href={`/trades/${trade.id}`} className="card grid gap-2 no-underline md:grid-cols-[1.2fr_0.8fr_0.8fr_auto] md:items-center">
                 <div>
-                  <p className="font-display text-xl">{trade.asset}</p>
+                  <p className="flex flex-wrap items-center gap-2 font-display text-xl">
+                    {trade.asset}
+                    {isTestnetTrade(trade) ? <span className="testnet-badge">{copy.trade.testnet}</span> : null}
+                  </p>
                   <p className="text-base text-muted">
                     {trade.side === "long" ? copy.trade.long : copy.trade.short} · {trade.market === "spot" ? copy.trade.spot : copy.trade.futures} · {trade.strategy || copy.dashboard.untagged}
                   </p>
