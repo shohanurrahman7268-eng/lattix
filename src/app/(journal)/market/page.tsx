@@ -23,15 +23,18 @@ export default function MarketPage() {
   const [results, setResults] = useState<CoinRef[] | null>(null);
   const [total, setTotal] = useState<number | null>(null);
   const [jump, setJump] = useState("1");
-  const loadingRef = useRef(false);
+  const [list, setList] = useState<"all" | "solana">("all");
+  const [spotlight, setSpotlight] = useState<MarketCoin[]>([]);
+  const requestRef = useRef(0);
 
-  async function loadPage(nextPage: number, mode: "replace" | "append") {
-    if (loadingRef.current) return;
-    loadingRef.current = true;
+  async function loadPage(nextPage: number, mode: "replace" | "append", category: "all" | "solana") {
+    const request = ++requestRef.current;
     setLoading(true);
     try {
-      const response = await fetch(`/api/market/markets?page=${nextPage}`);
+      const filter = category === "solana" ? "&category=solana-ecosystem" : "";
+      const response = await fetch(`/api/market/markets?page=${nextPage}${filter}`);
       const body = (await response.json()) as MarketPayload<{ page: number; coins: MarketCoin[] }>;
+      if (request !== requestRef.current) return;
       if (!body.available || !body.data) {
         setReason(body.reason ?? "upstream");
         if (mode === "replace") setCoins([]);
@@ -44,10 +47,9 @@ export default function MarketPage() {
       setHasMore(body.data.coins.length === MARKET_PAGE_SIZE);
       setCoins((current) => (mode === "append" ? [...current, ...body.data!.coins] : body.data!.coins));
     } catch {
-      setReason("upstream");
+      if (request === requestRef.current) setReason("upstream");
     } finally {
-      loadingRef.current = false;
-      setLoading(false);
+      if (request === requestRef.current) setLoading(false);
     }
   }
 
@@ -63,8 +65,16 @@ export default function MarketPage() {
       .then((response) => response.json() as Promise<MarketPayload<{ coins: CoinRef[]; total: number }>>)
       .then((body) => setTotal(body.data?.total ?? null))
       .catch(() => undefined);
-    void loadPage(1, "replace");
+    void loadPage(1, "replace", "all");
   }, []);
+
+  useEffect(() => {
+    if (list !== "solana") return;
+    void fetch("/api/market/solana")
+      .then((response) => response.json() as Promise<MarketPayload<{ coins: MarketCoin[] }>>)
+      .then((body) => setSpotlight(body.data?.coins ?? []))
+      .catch(() => setSpotlight([]));
+  }, [list]);
 
   useEffect(() => {
     const q = query.trim();
@@ -116,6 +126,32 @@ export default function MarketPage() {
               </Link>
             ))}
           </div>
+        </section>
+      ) : null}
+      <div className="mode-switch" role="group" aria-label={copy.market.solanaEcosystem}>
+        <button type="button" className={`btn ${list === "all" ? "btn-primary" : "btn-ghost"}`} aria-pressed={list === "all"} onClick={() => { setList("all"); void loadPage(1, "replace", "all"); }}>
+          {copy.market.allMarkets}
+        </button>
+        <button type="button" className={`btn ${list === "solana" ? "mode-solana" : "btn-ghost"}`} aria-pressed={list === "solana"} onClick={() => { setList("solana"); void loadPage(1, "replace", "solana"); }}>
+          {copy.market.solanaEcosystem}
+        </button>
+      </div>
+      {list === "solana" ? (
+        <section className="space-y-3">
+          <p className="text-base leading-7 text-muted">{copy.market.solanaHint}</p>
+          {spotlight.length > 0 ? (
+            <div className="flex gap-2 overflow-x-auto pb-1">
+              {spotlight.map((coin) => (
+                <Link key={coin.id} href={`/market/${encodeURIComponent(coin.id)}`} className="btn btn-ghost shrink-0">
+                  {coin.symbol.toUpperCase()} ${formatPrice(coin.price)}
+                  <span className={pnlClass(coin.change24h)}>{coin.change24h == null ? "" : formatSignedPct(coin.change24h)}</span>
+                </Link>
+              ))}
+              <Link href="/trade?network=solana" className="btn btn-primary shrink-0">
+                {copy.nav.trade}
+              </Link>
+            </div>
+          ) : null}
         </section>
       ) : null}
       <div className="field">
@@ -192,13 +228,13 @@ export default function MarketPage() {
             </table>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <button type="button" className="btn btn-ghost" disabled={page <= 1 || loading} onClick={() => void loadPage(Math.max(1, page - 1), "replace")}>
+            <button type="button" className="btn btn-ghost" disabled={page <= 1 || loading} onClick={() => void loadPage(Math.max(1, page - 1), "replace", list)}>
               {copy.market.prev}
             </button>
             <span className="text-base text-muted">
               {copy.market.page} {page}
             </span>
-            <button type="button" className="btn btn-ghost" disabled={!hasMore || loading} onClick={() => void loadPage(page + 1, "replace")}>
+            <button type="button" className="btn btn-ghost" disabled={!hasMore || loading} onClick={() => void loadPage(page + 1, "replace", list)}>
               {copy.market.next}
             </button>
             <form
@@ -206,7 +242,7 @@ export default function MarketPage() {
               onSubmit={(event) => {
                 event.preventDefault();
                 const next = Number(jump);
-                if (Number.isInteger(next) && next >= 1 && next <= 500) void loadPage(next, "replace");
+                if (Number.isInteger(next) && next >= 1 && next <= 500) void loadPage(next, "replace", list);
               }}
             >
               <input className="w-20 rounded-full border border-line bg-panel px-3 py-2" inputMode="numeric" value={jump} onChange={(event) => setJump(event.target.value)} aria-label={copy.market.page} />

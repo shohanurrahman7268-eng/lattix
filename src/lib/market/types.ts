@@ -21,6 +21,7 @@ export interface TickerCoin {
   id: string;
   symbol: string;
   name: string;
+  image: string;
   price: number;
   change24h: number | null;
 }
@@ -40,6 +41,18 @@ export interface TrendingCoin {
   name: string;
   rank: number | null;
   change24h: number | null;
+}
+
+export interface SolanaAsset {
+  id: string;
+  symbol: string;
+  name: string;
+  image: string;
+  price: number | null;
+  change24h: number | null;
+  marketCap: number | null;
+  volume: number | null;
+  decimals: number | null;
 }
 
 export interface MarketPayload<T> {

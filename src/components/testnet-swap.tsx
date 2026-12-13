@@ -15,6 +15,7 @@ import { formatUnits, impactLevel, parseUnits, shortAddress } from "@/lib/swap/m
 import { feeTierLabel } from "@/lib/testnet/contracts";
 import { testnetJournalTrade } from "@/lib/testnet/journal";
 import { bufferedGas, buildTestnetTransaction, formatNetworkFee, planTestnetSwap, TestnetQuoteError, type RpcReader, type TestnetPlan } from "@/lib/testnet/swap";
+import { DarkMenu } from "@/components/dark-menu";
 import { balanceLabel, balanceOf, Row, TokenPill, WalletBar, type ConnectedWallet } from "@/components/swap-ui";
 
 const TX_HASH = /^0x[a-fA-F0-9]{64}$/;
@@ -361,13 +362,13 @@ export function TestnetSwap({ wallet }: { wallet: ConnectedWallet }) {
         {mismatched ? <p>{copy.swap.walletMismatch}</p> : null}
       </div>
       <div className="flex justify-end">
-        <select className="pill-select" aria-label={copy.swap.chain} value={chain.key} onChange={(event) => setChainKey(event.target.value)}>
-          {TESTNET_CHAINS.map((item) => (
-            <option key={item.key} value={item.key}>
-              {item.name}
-            </option>
-          ))}
-        </select>
+        <DarkMenu
+          variant="network"
+          label={copy.swap.chain}
+          value={chain.key}
+          items={TESTNET_CHAINS.map((item) => ({ id: item.key, symbol: item.nativeSymbol, name: item.name }))}
+          onChange={setChainKey}
+        />
       </div>
       <WalletBar
         wallets={wallet.wallets}
