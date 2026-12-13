@@ -10,6 +10,7 @@ const SolanaSwap = dynamic(() => import("@/components/solana-swap").then((mod) =
   ssr: false,
   loading: () => <p className="text-base text-muted">Loading…</p>,
 });
+import { DarkMenu } from "@/components/dark-menu";
 import { balanceLabel, balanceOf, Row, TokenPill, WalletBar, type ConnectedWallet } from "@/components/swap-ui";
 import { useSession } from "@/lib/client/session";
 import { encodeApprove, isAddress } from "@/lib/evm/abi";
@@ -388,13 +389,13 @@ function MainnetSwap({ wallet }: { wallet: ConnectedWallet }) {
   return (
     <>
       <div className="flex justify-end">
-        <select className="pill-select" aria-label={copy.swap.chain} value={chain.key} onChange={(event) => setChainKey(event.target.value)}>
-          {EVM_CHAINS.map((item) => (
-            <option key={item.key} value={item.key}>
-              {item.name}
-            </option>
-          ))}
-        </select>
+        <DarkMenu
+          variant="network"
+          label={copy.swap.chain}
+          value={chain.key}
+          items={EVM_CHAINS.map((item) => ({ id: item.key, symbol: item.nativeSymbol, name: item.name }))}
+          onChange={setChainKey}
+        />
       </div>
       <WalletBar
         wallets={wallet.wallets}

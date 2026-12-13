@@ -1,10 +1,42 @@
 "use client";
 
+import { useEffect, useState } from "react";
+import { DarkMenu } from "@/components/dark-menu";
 import { chainById } from "@/lib/evm/chains";
 import type { EvmToken } from "@/lib/evm/tokens";
 import type { DiscoveredWallet, Eip1193Provider } from "@/lib/evm/wallet";
 import { useI18n } from "@/lib/i18n";
+import type { MarketPayload, TickerCoin } from "@/lib/market/types";
 import { formatUnits, shortAddress } from "@/lib/swap/math";
+
+let symbolImages: Record<string, string> | null = null;
+let symbolImagesLoad: Promise<void> | null = null;
+
+function useSymbolImages(): Record<string, string> {
+  const [images, setImages] = useState<Record<string, string>>(symbolImages ?? {});
+  useEffect(() => {
+    if (symbolImages) {
+      setImages(symbolImages);
+      return;
+    }
+    if (!symbolImagesLoad) {
+      symbolImagesLoad = fetch("/api/market/ticker")
+        .then((response) => response.json() as Promise<MarketPayload<{ coins: TickerCoin[] }>>)
+        .then((body) => {
+          const next: Record<string, string> = {};
+          for (const coin of body.data?.coins ?? []) {
+            if (coin.image) next[coin.symbol.toLowerCase()] = coin.image;
+          }
+          symbolImages = next;
+        })
+        .catch(() => {
+          symbolImages = {};
+        });
+    }
+    void symbolImagesLoad.then(() => setImages(symbolImages ?? {}));
+  }, []);
+  return images;
+}
 
 export interface ConnectedWallet {
   wallets: DiscoveredWallet[];
@@ -87,29 +119,31 @@ export function TokenPill({
   tokens: EvmToken[];
   onChange: (token: EvmToken) => void;
 }) {
+  const images = useSymbolImages();
+  const items = tokens.map((item) => ({
+    id: item.address.toLowerCase(),
+    symbol: item.symbol,
+    name: item.name,
+    image: images[item.symbol.toLowerCase()],
+  }));
+  if (!items.some((item) => item.id === token.address.toLowerCase())) {
+    items.push({
+      id: token.address.toLowerCase(),
+      symbol: token.symbol,
+      name: token.name,
+      image: images[token.symbol.toLowerCase()],
+    });
+  }
   return (
-    <label className="token-pill">
-      <span className="token-mark" aria-hidden>
-        {token.symbol.slice(0, 1)}
-      </span>
-      <select
-        aria-label={token.symbol}
-        value={token.address}
-        onChange={(event) => {
-          const next = tokens.find((item) => item.address.toLowerCase() === event.target.value.toLowerCase());
-          if (next) onChange(next);
-        }}
-      >
-        {tokens.map((item) => (
-          <option key={item.address} value={item.address}>
-            {item.symbol}
-          </option>
-        ))}
-        {!tokens.some((item) => item.address.toLowerCase() === token.address.toLowerCase()) ? (
-          <option value={token.address}>{token.symbol}</option>
-        ) : null}
-      </select>
-    </label>
+    <DarkMenu
+      label={token.symbol}
+      value={token.address.toLowerCase()}
+      items={items}
+      onChange={(id) => {
+        const next = tokens.find((item) => item.address.toLowerCase() === id) ?? (token.address.toLowerCase() === id ? token : undefined);
+        if (next) onChange(next);
+      }}
+    />
   );
 }
 

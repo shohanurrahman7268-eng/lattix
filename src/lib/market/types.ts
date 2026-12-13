@@ -21,6 +21,7 @@ export interface TickerCoin {
   id: string;
   symbol: string;
   name: string;
+  image: string;
   price: number;
   change24h: number | null;
 }

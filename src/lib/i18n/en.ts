@@ -389,6 +389,8 @@ export const en = {
     error: "Something went wrong.",
     on: "On",
     off: "Off",
+    search: "Search",
+    noMatch: "No match",
   },
 };
 

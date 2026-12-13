@@ -167,6 +167,7 @@ export async function getTicker(deps?: MarketDeps): Promise<MarketPayload<{ coin
         id: coin.id,
         symbol: coin.symbol,
         name: coin.name,
+        image: coin.image,
         price: coin.price,
         change24h: coin.change24h,
       })),

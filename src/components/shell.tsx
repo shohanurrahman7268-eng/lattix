@@ -35,10 +35,10 @@ export function MarketingShell({ children }: { children: React.ReactNode }) {
 }
 
 const links = [
-  ["/dashboard", "dashboard"],
-  ["/trades", "trades"],
-  ["/trade", "trade"],
   ["/market", "market"],
+  ["/dashboard", "dashboard"],
+  ["/trade", "trade"],
+  ["/trades", "trades"],
   ["/import", "import"],
   ["/settings", "settings"],
 ] as const;
@@ -58,8 +58,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <div className="min-h-screen md:grid md:grid-cols-[248px_1fr]">
-      <aside className="hidden border-r border-line bg-panel md:flex md:flex-col md:px-4 md:py-6">
+    <div className="app-frame min-h-screen md:grid md:grid-cols-[248px_1fr]">
+      <aside className="app-sidebar hidden md:flex md:flex-col md:px-4 md:py-6">
         <Link href="/dashboard" className="mb-8 flex items-center gap-3 no-underline">
           <Logo size={42} />
           <span className="text-2xl font-bold tracking-tight">Lattix</span>
@@ -92,7 +92,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </header>
         <PriceTicker />
         <main className="mx-auto w-full max-w-6xl px-4 py-6 pb-48 md:px-8 md:py-8 md:pb-10">{children}</main>
-        <nav className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-3 border-t border-line bg-ink/95 backdrop-blur md:hidden">
+        <nav className="app-tabbar fixed inset-x-0 bottom-0 z-20 grid grid-cols-3 md:hidden">
           {links.map(([href, key]) => (
             <Link key={href} href={href} data-active={path === href || path.startsWith(`${href}/`)} className="nav-link justify-center rounded-none px-2 py-3.5 text-[15px]">
               {label[key]}

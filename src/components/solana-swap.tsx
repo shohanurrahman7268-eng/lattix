@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
+import { DarkMenu } from "@/components/dark-menu";
 import { Row } from "@/components/swap-ui";
 import { useJournal } from "@/lib/client/journal";
 import { useSession } from "@/lib/client/session";
@@ -383,7 +384,7 @@ export function SolanaSwap({ cluster }: { cluster: SolanaCluster }) {
           </div>
           <div className="swap-row mt-2 flex items-center justify-between gap-3">
             <input className="amount-input" inputMode="decimal" value={amount} onChange={(event) => setAmount(event.target.value)} placeholder="0.0" aria-label={copy.swap.amount} />
-            <SolanaPill token={sell} tokens={tokens} onChange={setSell} />
+            <SolanaPill token={sell} tokens={tokens} marks={marks} onChange={setSell} />
           </div>
         </div>
         <button
@@ -405,7 +406,7 @@ export function SolanaSwap({ cluster }: { cluster: SolanaCluster }) {
           </div>
           <div className="swap-row mt-2 flex items-center justify-between gap-3">
             <p className="amount-readout">{quoting ? "…" : expected}</p>
-            <SolanaPill token={buy} tokens={tokens} onChange={setBuy} />
+            <SolanaPill token={buy} tokens={tokens} marks={marks} onChange={setBuy} />
           </div>
         </div>
         {cluster === "mainnet" ? (
@@ -577,26 +578,31 @@ function SolanaWalletBar({
   );
 }
 
-function SolanaPill({ token, tokens, onChange }: { token: SolanaToken; tokens: SolanaToken[]; onChange: (token: SolanaToken) => void }) {
+function SolanaPill({
+  token,
+  tokens,
+  marks,
+  onChange,
+}: {
+  token: SolanaToken;
+  tokens: SolanaToken[];
+  marks: Record<string, MarketCoin>;
+  onChange: (token: SolanaToken) => void;
+}) {
   return (
-    <label className="token-pill">
-      <span className="token-mark" aria-hidden>
-        {token.symbol.slice(0, 1)}
-      </span>
-      <select
-        aria-label={token.symbol}
-        value={token.id}
-        onChange={(event) => {
-          const next = tokens.find((item) => item.id === event.target.value);
-          if (next) onChange(next);
-        }}
-      >
-        {tokens.map((item) => (
-          <option key={item.id} value={item.id}>
-            {item.symbol}
-          </option>
-        ))}
-      </select>
-    </label>
+    <DarkMenu
+      label={token.symbol}
+      value={token.id}
+      items={tokens.map((item) => ({
+        id: item.id,
+        symbol: item.symbol,
+        name: item.name,
+        image: item.coinId ? marks[item.coinId]?.image : undefined,
+      }))}
+      onChange={(id) => {
+        const next = tokens.find((item) => item.id === id);
+        if (next) onChange(next);
+      }}
+    />
   );
 }
