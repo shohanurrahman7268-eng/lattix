@@ -42,6 +42,18 @@ export interface TrendingCoin {
   change24h: number | null;
 }
 
+export interface SolanaAsset {
+  id: string;
+  symbol: string;
+  name: string;
+  image: string;
+  price: number | null;
+  change24h: number | null;
+  marketCap: number | null;
+  volume: number | null;
+  decimals: number | null;
+}
+
 export interface MarketPayload<T> {
   available: boolean;
   stale?: boolean;

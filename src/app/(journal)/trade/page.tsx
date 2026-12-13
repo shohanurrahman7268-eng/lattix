@@ -1,8 +1,15 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { TestnetSwap } from "@/components/testnet-swap";
+import type { SolanaCluster } from "@/lib/solana/chains";
+
+const SolanaSwap = dynamic(() => import("@/components/solana-swap").then((mod) => mod.SolanaSwap), {
+  ssr: false,
+  loading: () => <p className="text-base text-muted">Loading…</p>,
+});
 import { balanceLabel, balanceOf, Row, TokenPill, WalletBar, type ConnectedWallet } from "@/components/swap-ui";
 import { useSession } from "@/lib/client/session";
 import { encodeApprove, isAddress } from "@/lib/evm/abi";
@@ -39,20 +46,42 @@ function TradeScreen() {
   const params = useSearchParams();
   useTitle(copy.swap.title);
   const requested = params.get("mode");
+  const network = params.get("network");
+  const clusterParam = params.get("cluster");
+  const solanaLink = network === "solana" || requested === "solana" || requested === "solana-devnet";
   const [mode, setMode] = useState<"mainnet" | "testnet">(requested === "testnet" ? "testnet" : "mainnet");
+  const [family, setFamily] = useState<"evm" | "solana">(solanaLink ? "solana" : "evm");
+  const [solanaCluster, setSolanaCluster] = useState<SolanaCluster>(clusterParam === "devnet" || requested === "solana-devnet" ? "devnet" : "mainnet");
   const [wallets, setWallets] = useState<DiscoveredWallet[]>([]);
   const [provider, setProvider] = useState<Eip1193Provider | null>(null);
   const [account, setAccount] = useState<string | null>(null);
   const [chainId, setChainId] = useState<number | null>(null);
 
   useEffect(() => {
+    const solana = network === "solana" || requested === "solana" || requested === "solana-devnet";
+    if (solana) {
+      setFamily("solana");
+      sessionStorage.setItem("lattix-trade-family", "solana");
+      if (clusterParam === "devnet" || requested === "solana-devnet") {
+        setSolanaCluster("devnet");
+        sessionStorage.setItem("lattix-solana-cluster", "devnet");
+      } else if (clusterParam === "mainnet") {
+        setSolanaCluster("mainnet");
+        sessionStorage.setItem("lattix-solana-cluster", "mainnet");
+      }
+      return;
+    }
     if (requested === "testnet" || requested === "mainnet") {
+      setFamily("evm");
       setMode(requested);
+      sessionStorage.setItem("lattix-trade-family", "evm");
       sessionStorage.setItem("lattix-network-mode", requested);
       return;
     }
+    if (sessionStorage.getItem("lattix-trade-family") === "solana") setFamily("solana");
+    if (sessionStorage.getItem("lattix-solana-cluster") === "devnet") setSolanaCluster("devnet");
     if (sessionStorage.getItem("lattix-network-mode") === "testnet") setMode("testnet");
-  }, [requested]);
+  }, [clusterParam, network, requested]);
 
   useEffect(() => {
     void discoverWallets().then(setWallets);
@@ -81,8 +110,20 @@ function TradeScreen() {
   }
 
   function selectMode(next: "mainnet" | "testnet") {
+    setFamily("evm");
     setMode(next);
+    sessionStorage.setItem("lattix-trade-family", "evm");
     sessionStorage.setItem("lattix-network-mode", next);
+  }
+
+  function selectFamily(next: "evm" | "solana") {
+    setFamily(next);
+    sessionStorage.setItem("lattix-trade-family", next);
+  }
+
+  function selectSolanaCluster(next: SolanaCluster) {
+    setSolanaCluster(next);
+    sessionStorage.setItem("lattix-solana-cluster", next);
   }
 
   const wallet: ConnectedWallet = {
@@ -99,23 +140,50 @@ function TradeScreen() {
     onChainId: setChainId,
   };
 
+  const solanaDevnet = family === "solana" && solanaCluster === "devnet";
+
   return (
-    <div className="mx-auto max-w-xl space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
+    <div className="mx-auto max-w-xl space-y-4" data-trade-family={family} data-trade-mode={family === "solana" ? solanaCluster : mode}>
+      <div className="space-y-3">
+        <div className="flex flex-wrap items-center gap-3">
           <h1 className="text-3xl font-bold">{copy.swap.title}</h1>
-          {mode === "testnet" ? <span className="testnet-badge">{copy.swap.testnet}</span> : null}
+          {family === "solana" ? (
+            <span className={solanaDevnet ? "solana-devnet-badge" : "solana-badge"}>{solanaDevnet ? copy.trade.solana + " " + copy.swap.solanaDevnet : copy.swap.solana}</span>
+          ) : mode === "testnet" ? (
+            <span className="testnet-badge">{copy.swap.testnet}</span>
+          ) : null}
         </div>
-        <div className="mode-switch" role="group" aria-label={copy.swap.mode}>
-          <button type="button" className={`btn ${mode === "mainnet" ? "btn-primary" : "btn-ghost"}`} aria-pressed={mode === "mainnet"} onClick={() => selectMode("mainnet")}>
-            {copy.swap.mainnet}
-          </button>
-          <button type="button" className={`btn ${mode === "testnet" ? "mode-testnet" : "btn-ghost"}`} aria-pressed={mode === "testnet"} data-active={mode === "testnet"} onClick={() => selectMode("testnet")}>
-            {copy.swap.testnet}
-          </button>
+        <div className="flex flex-wrap gap-2">
+          <div className="mode-switch" role="group" aria-label={copy.swap.family}>
+            <button type="button" className={`btn ${family === "evm" ? "btn-primary" : "btn-ghost"}`} aria-pressed={family === "evm"} onClick={() => selectFamily("evm")}>
+              {copy.swap.evm}
+            </button>
+            <button type="button" className={`btn ${family === "solana" ? "mode-solana" : "btn-ghost"}`} aria-pressed={family === "solana"} onClick={() => selectFamily("solana")}>
+              {copy.swap.solana}
+            </button>
+          </div>
+          {family === "evm" ? (
+            <div className="mode-switch" role="group" aria-label={copy.swap.mode}>
+              <button type="button" className={`btn ${mode === "mainnet" ? "btn-primary" : "btn-ghost"}`} aria-pressed={mode === "mainnet"} onClick={() => selectMode("mainnet")}>
+                {copy.swap.mainnet}
+              </button>
+              <button type="button" className={`btn ${mode === "testnet" ? "mode-testnet" : "btn-ghost"}`} aria-pressed={mode === "testnet"} data-active={mode === "testnet"} onClick={() => selectMode("testnet")}>
+                {copy.swap.testnet}
+              </button>
+            </div>
+          ) : (
+            <div className="mode-switch" role="group" aria-label={copy.swap.mode}>
+              <button type="button" className={`btn ${solanaCluster === "mainnet" ? "mode-solana" : "btn-ghost"}`} aria-pressed={solanaCluster === "mainnet"} onClick={() => selectSolanaCluster("mainnet")}>
+                {copy.swap.mainnet}
+              </button>
+              <button type="button" className={`btn ${solanaCluster === "devnet" ? "mode-solana-devnet" : "btn-ghost"}`} aria-pressed={solanaCluster === "devnet"} onClick={() => selectSolanaCluster("devnet")}>
+                {copy.swap.solanaDevnet}
+              </button>
+            </div>
+          )}
         </div>
       </div>
-      {mode === "mainnet" ? <MainnetSwap wallet={wallet} /> : <TestnetSwap wallet={wallet} />}
+      {family === "solana" ? <SolanaSwap cluster={solanaCluster} /> : mode === "mainnet" ? <MainnetSwap wallet={wallet} /> : <TestnetSwap wallet={wallet} />}
     </div>
   );
 }

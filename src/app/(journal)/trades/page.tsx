@@ -8,13 +8,14 @@ import { formatR, formatSignedMoney, formatWhen, pnlClass } from "@/lib/format";
 import { useI18n, useTitle } from "@/lib/i18n";
 import { coinIdForTrade } from "@/lib/market/resolve";
 import { tradeMath, unrealizedPnl } from "@/lib/trades/pnl";
+import { isSolanaDevnetTrade, isSolanaTrade } from "@/lib/solana/journal";
 import { isTestnetTrade } from "@/lib/testnet/journal";
 
 export default function TradesPage() {
   const { copy } = useI18n();
   const { trades, loading } = useJournal();
   useTitle(copy.nav.trades);
-  const [filter, setFilter] = useState<"all" | "open" | "closed" | "testnet">("all");
+  const [filter, setFilter] = useState<"all" | "open" | "closed" | "testnet" | "solana">("all");
   const [query, setQuery] = useState("");
   const { prices } = useCoinPrices(
     trades.filter((trade) => tradeMath(trade).status === "open").map((trade) => coinIdForTrade(trade) ?? "").filter(Boolean),
@@ -23,6 +24,7 @@ export default function TradesPage() {
     return trades.filter((trade) => {
       const math = tradeMath(trade);
       if (filter === "testnet" && !isTestnetTrade(trade)) return false;
+      if (filter === "solana" && !isSolanaTrade(trade)) return false;
       if ((filter === "open" || filter === "closed") && math.status !== filter) return false;
       const haystack = `${trade.asset} ${trade.strategy}`.toLowerCase();
       return haystack.includes(query.trim().toLowerCase());
@@ -38,9 +40,9 @@ export default function TradesPage() {
         </Link>
       </div>
       <div className="mb-4 flex flex-wrap gap-2">
-        {(["all", "open", "closed", "testnet"] as const).map((item) => (
+        {(["all", "open", "closed", "testnet", "solana"] as const).map((item) => (
           <button key={item} type="button" className={`btn ${filter === item ? "btn-primary" : "btn-ghost"}`} onClick={() => setFilter(item)}>
-            {item === "all" ? copy.trade.all : item === "open" ? copy.dashboard.open : item === "closed" ? copy.dashboard.closed : copy.trade.testnet}
+            {item === "all" ? copy.trade.all : item === "open" ? copy.dashboard.open : item === "closed" ? copy.dashboard.closed : item === "testnet" ? copy.trade.testnet : copy.trade.solana}
           </button>
         ))}
         <input
@@ -64,6 +66,11 @@ export default function TradesPage() {
                   <p className="flex flex-wrap items-center gap-2 font-display text-xl">
                     {trade.asset}
                     {isTestnetTrade(trade) ? <span className="testnet-badge">{copy.trade.testnet}</span> : null}
+                    {isSolanaTrade(trade) ? (
+                      <span className={isSolanaDevnetTrade(trade) ? "solana-devnet-badge" : "solana-badge"}>
+                        {isSolanaDevnetTrade(trade) ? `${copy.trade.solana} Devnet` : copy.trade.solana}
+                      </span>
+                    ) : null}
                   </p>
                   <p className="text-base text-muted">
                     {trade.side === "long" ? copy.trade.long : copy.trade.short} · {trade.market === "spot" ? copy.trade.spot : copy.trade.futures} · {trade.strategy || copy.dashboard.untagged}

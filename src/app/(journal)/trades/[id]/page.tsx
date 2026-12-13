@@ -9,6 +9,8 @@ import { formatPrice, formatR, formatSignedMoney, formatSignedPct, formatWhen, p
 import { useI18n, useTitle } from "@/lib/i18n";
 import { coinIdForTrade } from "@/lib/market/resolve";
 import { tradeMath, unrealizedPnl } from "@/lib/trades/pnl";
+import { solanaExplorerLinks } from "@/lib/solana/chains";
+import { isSolanaDevnetTrade, isSolanaTrade } from "@/lib/solana/journal";
 import { isTestnetTrade } from "@/lib/testnet/journal";
 
 export default function TradeDetailPage() {
@@ -30,6 +32,7 @@ export default function TradeDetailPage() {
   const live = math.status === "open" && mark ? unrealizedPnl(trade, mark) : null;
   const emotion = copy.emotions[trade.emotion as keyof typeof copy.emotions] ?? trade.emotion;
   const mistake = copy.mistakes[trade.mistake as keyof typeof copy.mistakes] ?? trade.mistake;
+  const chainLinks = solanaExplorerLinks(trade.notes);
 
   return (
     <div className="mx-auto max-w-3xl">
@@ -41,6 +44,11 @@ export default function TradeDetailPage() {
           <h1 className="flex flex-wrap items-center gap-3 font-display text-4xl">
             {trade.asset}
             {isTestnetTrade(trade) ? <span className="testnet-badge">{copy.trade.testnet}</span> : null}
+            {isSolanaTrade(trade) ? (
+              <span className={isSolanaDevnetTrade(trade) ? "solana-devnet-badge" : "solana-badge"}>
+                {isSolanaDevnetTrade(trade) ? `${copy.trade.solana} Devnet` : copy.trade.solana}
+              </span>
+            ) : null}
           </h1>
           <p className="mt-1 text-muted">
             {trade.side === "long" ? copy.trade.long : copy.trade.short} · {trade.market} · {trade.assetClass}
@@ -74,6 +82,18 @@ export default function TradeDetailPage() {
         <Item label={copy.trade.mistake} value={mistake || "—"} />
       </dl>
       {trade.notes ? <p className="card mt-4 leading-7">{trade.notes}</p> : null}
+      {chainLinks.solscan ? (
+        <p className="mt-3 flex flex-wrap gap-4">
+          <a className="text-base font-semibold text-mint" href={chainLinks.solscan} target="_blank" rel="noreferrer">
+            {copy.swap.solscan}
+          </a>
+          {chainLinks.explorer ? (
+            <a className="text-base font-semibold text-mint" href={chainLinks.explorer} target="_blank" rel="noreferrer">
+              {copy.swap.solanaExplorer}
+            </a>
+          ) : null}
+        </p>
+      ) : null}
       {trade.screenshot ? (
         // Data URLs are created in this browser from the decrypted trade.
         // eslint-disable-next-line @next/next/no-img-element

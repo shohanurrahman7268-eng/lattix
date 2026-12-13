@@ -4,6 +4,7 @@ import {
   type GlobalStats,
   type MarketCoin,
   type MarketPayload,
+  type SolanaAsset,
   type TickerCoin,
   type TrendingCoin,
 } from "@/lib/market/types";
@@ -125,16 +126,21 @@ function asMarketCoin(row: unknown): MarketCoin | null {
 
 const marketsQuery = "vs_currency=usd&order=market_cap_desc&sparkline=true&price_change_percentage=24h,7d";
 
-export async function getMarkets(page: number, deps?: MarketDeps): Promise<MarketPayload<{ page: number; perPage: number; coins: MarketCoin[] }>> {
+export async function getMarkets(
+  page: number,
+  deps?: MarketDeps,
+  category?: string,
+): Promise<MarketPayload<{ page: number; perPage: number; coins: MarketCoin[] }>> {
   const resolved = depsOf(deps);
   if (!coingeckoEndpoint(resolved.env)) return { available: false, reason: "missing_key", data: null };
   const safePage = page;
+  const categoryQuery = category ? `&category=${encodeURIComponent(category)}` : "";
   const loaded = await cached(
-    `markets:${safePage}`,
+    category ? `markets:${safePage}:${category}` : `markets:${safePage}`,
     TTL_QUOTE,
     async () => {
       const body = await cgFetch(
-        `/coins/markets?${marketsQuery}&per_page=${MARKET_PAGE_SIZE}&page=${safePage}`,
+        `/coins/markets?${marketsQuery}&per_page=${MARKET_PAGE_SIZE}&page=${safePage}${categoryQuery}`,
         resolved,
       );
       if (!Array.isArray(body)) throw new UpstreamError(502);
@@ -378,6 +384,87 @@ function downsampleChart(points: ChartPoint[], max: number): ChartPoint[] {
     out.push(points[Math.round((i * (points.length - 1)) / (max - 1))]!);
   }
   return out;
+}
+
+export async function getCoinsByIds(ids: string[], deps?: MarketDeps): Promise<MarketPayload<{ coins: MarketCoin[] }>> {
+  const resolved = depsOf(deps);
+  if (!coingeckoEndpoint(resolved.env)) return { available: false, reason: "missing_key", data: null };
+  const unique = [...new Set(ids.map((id) => id.trim().toLowerCase()).filter(Boolean))];
+  if (unique.length === 0 || unique.length > 20 || unique.some((id) => !/^[a-z0-9-]{1,80}$/.test(id))) {
+    return { available: false, reason: "upstream", data: null };
+  }
+  const loaded = await cached(
+    `coins:${unique.join(",")}`,
+    TTL_QUOTE,
+    async () => {
+      const body = await cgFetch(`/coins/markets?${marketsQuery}&ids=${unique.map(encodeURIComponent).join(",")}`, resolved);
+      if (!Array.isArray(body)) throw new UpstreamError(502);
+      const coins = body.map(asMarketCoin).filter((coin): coin is MarketCoin => coin != null);
+      const order = new Map(unique.map((id, index) => [id, index]));
+      coins.sort((a, b) => (order.get(a.id) ?? 99) - (order.get(b.id) ?? 99));
+      return coins;
+    },
+    resolved.now(),
+  );
+  if (!loaded) return { available: false, reason: "upstream", data: null };
+  return { available: true, stale: loaded.stale, data: { coins: loaded.value } };
+}
+
+function coinImage(image: unknown): string {
+  if (typeof image === "string") return image;
+  if (!image || typeof image !== "object") return "";
+  const row = image as { small?: unknown; large?: unknown; thumb?: unknown };
+  if (typeof row.small === "string") return row.small;
+  if (typeof row.large === "string") return row.large;
+  if (typeof row.thumb === "string") return row.thumb;
+  return "";
+}
+
+export function parseSolanaContract(body: unknown): SolanaAsset {
+  if (!body || typeof body !== "object") throw new UpstreamError(502);
+  const coin = body as Record<string, unknown>;
+  if (typeof coin.id !== "string" || typeof coin.symbol !== "string") throw new UpstreamError(502);
+  const market = coin.market_data as Record<string, unknown> | undefined;
+  const price = num((market?.current_price as Record<string, unknown> | undefined)?.usd);
+  const platforms = coin.detail_platforms as Record<string, { decimal_place?: unknown }> | undefined;
+  const decimals = platforms?.solana?.decimal_place;
+  return {
+    id: coin.id,
+    symbol: coin.symbol,
+    name: typeof coin.name === "string" ? coin.name : coin.id,
+    image: coinImage(coin.image),
+    price,
+    change24h: num(market?.price_change_percentage_24h),
+    marketCap: num((market?.market_cap as Record<string, unknown> | undefined)?.usd),
+    volume: num((market?.total_volume as Record<string, unknown> | undefined)?.usd),
+    decimals: typeof decimals === "number" && Number.isInteger(decimals) ? decimals : null,
+  };
+}
+
+export async function getSolanaContract(mint: string, deps?: MarketDeps): Promise<MarketPayload<{ coin: SolanaAsset | null }>> {
+  const resolved = depsOf(deps);
+  const endpoint = coingeckoEndpoint(resolved.env);
+  if (!endpoint) return { available: false, reason: "missing_key", data: null };
+  const loaded = await cached(
+    `solana-contract:${mint}`,
+    TTL_QUOTE,
+    async () => {
+      const headers = new Headers({ accept: "application/json" });
+      headers.set(endpoint.header, endpoint.key);
+      let response: Response;
+      try {
+        response = await resolved.fetch(`${endpoint.base}/coins/solana/contract/${encodeURIComponent(mint)}`, { headers });
+      } catch {
+        throw new UpstreamError(0);
+      }
+      if (response.status === 404) return null;
+      if (!response.ok) throw new UpstreamError(response.status);
+      return parseSolanaContract(await response.json());
+    },
+    resolved.now(),
+  );
+  if (!loaded) return { available: false, reason: "upstream", data: null };
+  return { available: true, stale: loaded.stale, data: { coin: loaded.value } };
 }
 
 export function parseMarketPage(value: string | null): number | null {

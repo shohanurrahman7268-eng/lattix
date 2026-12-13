@@ -1,10 +1,54 @@
 # Lattix
 
-Lattix is a trading journal for crypto, stocks, and forex. Trade rows are encrypted in the browser before they are stored. The server keeps ciphertext. Live coin prices come from CoinGecko through a server-side proxy, and only coin ids are sent for those lookups.
+Lattix is a trading journal for crypto, stocks, and forex. Trade rows are encrypted in the browser before they are stored. The server keeps ciphertext. Live coin prices come from the CoinGecko API through a server-side proxy, and only coin ids are sent for those lookups.
 
 Owner: Shohanur Rahman.
 
 The interface is English.
+
+Live app: https://lattix-sepia.vercel.app
+
+## Overview
+
+Lattix is a trading journal and a non-custodial swap page. The journal is encrypted in the browser. The Trade page swaps on EVM mainnet through KyberSwap, on EVM testnets (Ethereum Sepolia, Base Sepolia, Arbitrum Sepolia), on Solana mainnet through Jupiter, and on Solana devnet with a native SOL wrap. Market pages and swap prices come from the CoinGecko API.
+
+## How Solana is used
+
+- **Wallet connect.** The Trade page looks for Phantom, Solflare, a Wallet Standard Solana wallet, or `window.solana`. If none is installed, it links to the Phantom and Solflare install pages instead of failing closed.
+- **Solana mainnet.** Quotes come from Jupiter's public `GET /swap/v1/quote`. The signable transaction comes from `POST /swap/v1/swap`. Both calls go through `/api/solana/quote` and `/api/solana/swap`, so the browser never talks to Jupiter directly. The wallet signs. Lattix broadcasts the signed transaction to a public mainnet RPC. Pairs include SOL, USDC, JUP, BONK, WIF, and any other Solana mint.
+- **Solana devnet.** The page reads the real devnet SOL balance, links to https://faucet.solana.com, and builds a real SOL ↔ WSOL wrap or unwrap. The wallet signs it. Solscan and Solana Explorer open on devnet (`?cluster=devnet`), so a judge can test on-chain without mainnet funds. Set the wallet to Devnet before approving.
+- **Encrypted trade journal.** After a confirmed signature, one click encrypts a journal row tagged `Solana` or `Solana Devnet`. The notes include the Solscan link and the Solana Explorer link.
+
+Lattix never holds SOL, tokens, or private keys. The journal vault stays ML-KEM-768 and AES-256-GCM. Solana signatures are ed25519, which is what the network requires, and they are not part of the vault.
+
+## How the CoinGecko API is used
+
+The key stays on the server (`COINGECKO_API_KEY`). The browser only calls Lattix routes.
+
+| Lattix route | CoinGecko endpoint | What it powers |
+| --- | --- | --- |
+| `GET /api/market/ticker` | `/coins/markets` | Top-coin price ticker |
+| `GET /api/market/markets` | `/coins/markets` | Paged market table, sparklines, 24h and 7d |
+| `GET /api/market/markets?category=solana-ecosystem` | `/coins/markets?category=solana-ecosystem` | Solana ecosystem filter, including long-tail Solana tokens |
+| `GET /api/market/solana` | `/coins/markets?ids=solana,usd-coin,jupiter-exchange-solana,bonk,dogwifcoin` | Spotlight prices and 24h changes for SOL, USDC, JUP, BONK, and WIF |
+| `GET /api/solana/token?mint=` | `/coins/solana/contract/{mint}` | Long-tail mint metadata: name, image, price, 24h change, market cap |
+| `GET /api/market/search` | `/coins/list` | Coin search |
+| `GET /api/market/prices` | `/simple/price` | Marks for open trades |
+| `GET /api/market/coin` | `/coins/markets?ids=` | One coin on the chart page |
+| `GET /api/market/chart` | `/coins/{id}/market_chart` | 24h, 7d, 30d, 90d, and 1y charts |
+| `GET /api/market/overview` | `/global` and `/search/trending` | Global stats and trending coins |
+
+On the Solana trade card, those CoinGecko prices label the sell and buy tokens and the USD value of the quote. Jupiter still supplies the executable route. A mint CoinGecko does not list can still be quoted by Jupiter.
+
+## New features built after December 1, 2026
+
+These shipped after 1 December 2026:
+
+- **EVM Testnet Mode.** The Trade page switches between mainnet and testnet. Testnet supports Ethereum Sepolia, Base Sepolia, and Arbitrum Sepolia, with a canonical WETH9 wrap and Uniswap V3 when a pool quotes. Confirmed fills save into the encrypted journal tagged Testnet. Mainnet KyberSwap is unchanged.
+- **Solana mainnet trading.** Phantom, Solflare, or another Wallet Standard wallet. Live Jupiter quotes and signable swap transactions for SOL, USDC, JUP, BONK, WIF, and any other Solana mint.
+- **Solana devnet trading.** Real devnet SOL balance, a link to the Solana faucet, and a signable SOL ↔ WSOL transaction with Solscan and Solana Explorer devnet links.
+- **Solana CoinGecko intelligence.** A Solana ecosystem market list, a spotlight for SOL, USDC, JUP, BONK, and WIF, and CoinGecko metadata for long-tail mints on the Trade page.
+- **Solana journal tags.** One-click encrypted log tagged Solana or Solana Devnet, with the explorer transaction links.
 
 ![Landing page with the live price ticker](docs/screenshots/ticker.png)
 
@@ -20,7 +64,8 @@ The interface is English.
 - Live unrealized P&L for open crypto trades, kept separate from realized totals.
 - Non-custodial mainnet swaps from your own MetaMask (or another injected EVM wallet) through the public KyberSwap aggregator. Lattix never holds funds or keys. The wallet signs with secp256k1, which is separate from the post-quantum journal vault.
 - Testnet mode on the Trade page for Ethereum Sepolia, Base Sepolia, and Arbitrum Sepolia. ETH and WETH wrap 1:1 on the canonical WETH9 contract. Other pairs quote and swap through Uniswap V3 on that testnet when a pool returns a real amount. Confirmed fills can be saved into the encrypted journal and are tagged Testnet.
-- Market page over the full CoinGecko list: 250 coins per page, global stats, trending coins, sparklines, and search across every listed coin. Click any coin for an interactive price chart (24h, 7d, 30d, 90d, 1y).
+- Solana mainnet swaps through Jupiter, and Solana devnet SOL ↔ WSOL wraps, from Phantom, Solflare, or another Wallet Standard wallet. Confirmed signatures can be saved into the encrypted journal and are tagged Solana or Solana Devnet.
+- Market page over the full CoinGecko list, plus a Solana ecosystem filter: 250 coins per page, global stats, trending coins, sparklines, and search across every listed coin. Click any coin for an interactive price chart (24h, 7d, 30d, 90d, 1y).
 
 ## Tech stack
 
@@ -81,11 +126,16 @@ The browser talks only to these routes:
 
 - `GET /api/market/ticker` — top coins for the ticker
 - `GET /api/market/markets?page=` — one page of 250 coins from `/coins/markets`, with sparkline and 24h/7d changes
+- `GET /api/market/markets?category=solana-ecosystem` — Solana ecosystem markets, including long-tail tokens, from the same `/coins/markets` endpoint
+- `GET /api/market/solana` — SOL, USDC, JUP, BONK, and WIF from `/coins/markets?ids=`
+- `GET /api/solana/token?mint=` — `/coins/solana/contract/{mint}` for a long-tail mint, plus the mint decimals from Solana
 - `GET /api/market/search?q=` — search over `/coins/list`
 - `GET /api/market/prices?ids=` — marks for open trades, ids only
 - `GET /api/market/coin?id=` — one coin, used on the chart page
 - `GET /api/market/chart?id=&days=` — `/coins/{id}/market_chart` for 1, 7, 30, 90, or 365 days. Short ranges are cached for 60 seconds; 30d and longer for 5 minutes.
 - `GET /api/market/overview` — `/global` and `/search/trending`
+
+Solana swaps do not need another API key. Jupiter's public quote and swap API and the public Solana RPC are called from the server (`/api/solana/quote`, `/api/solana/swap`, `/api/solana/rpc`) so the page content security policy can stay `connect-src 'self'`.
 
 Quotes, pages, and prices are cached for about 60 seconds. The full coin list is cached for about 24 hours. If a refresh fails, the last cached value is served. If the key is missing or CoinGecko errors and nothing is cached, the routes return `available: false` and the journal keeps working. Market routes are rate-limited per IP.
 
@@ -128,7 +178,7 @@ Size is the position quantity in the base asset. Notional is entry times size. M
 
 Open trades are excluded from realized dashboard totals. Unrealized P&L uses the same formula with the CoinGecko mark as the exit, and is shown on its own.
 
-## Setup
+## Setup and running locally
 
 Node.js 20 or newer.
 
@@ -139,6 +189,8 @@ npm run dev
 ```
 
 `npm run setup` writes `.env` with a fresh `SERVER_ENCRYPTION_KEY` when that file does not exist. Put the CoinGecko key in the same file. Do not commit `.env`.
+
+Solana mainnet quotes and devnet balance reads work without an extra key. Signing a swap needs Phantom, Solflare, or another Solana wallet in the browser. Devnet SOL comes from https://faucet.solana.com.
 
 ```bash
 npm test

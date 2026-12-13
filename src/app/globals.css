@@ -249,7 +249,9 @@ body {
   color: #ffe7a3;
 }
 
-.testnet-badge {
+.testnet-badge,
+.solana-badge,
+.solana-devnet-badge {
   display: inline-flex;
   align-items: center;
   border-radius: 999px;
@@ -261,6 +263,62 @@ body {
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
+}
+
+.solana-badge {
+  background: #1b1430;
+  color: #e4d4ff;
+  border-color: #6d4aff;
+}
+
+.solana-devnet-badge {
+  background: #10241c;
+  color: #b6f3d8;
+  border-color: #1f8a62;
+}
+
+.mode-solana {
+  background: #9945ff;
+  color: #fff;
+  border-color: #9945ff;
+}
+
+.mode-solana:hover {
+  background: #b57bff;
+}
+
+.mode-solana-devnet {
+  background: #14f195;
+  color: #04281c;
+  border-color: #14f195;
+}
+
+.mode-solana-devnet:hover {
+  background: #6ff7c0;
+}
+
+.solana-banner {
+  border-radius: 16px;
+  padding: 1rem 1.05rem;
+  background: #10241c;
+  color: #d8ffe8;
+  border: 1px solid #1f8a62;
+  font-size: 1rem;
+  line-height: 1.55;
+}
+
+.solana-banner a {
+  color: #d8ffe8;
+}
+
+.swap-card[data-solana="mainnet"] {
+  border-color: #4b2f86;
+  box-shadow: inset 0 0 0 1px rgba(153, 69, 255, 0.2);
+}
+
+.swap-card[data-solana="devnet"] {
+  border-color: #1f8a62;
+  box-shadow: inset 0 0 0 1px rgba(20, 241, 149, 0.16);
 }
 
 .swap-leg {
